@@ -86,6 +86,16 @@ Si activas **Recordatorio por ubicación** en Configuración > Ubicación, la ap
 - Al salir de un comercio activo (después de haber estado dentro un rato) llega una notificación; al tocarla se abre el formulario de gasto con el nombre del comercio en la nota.
 - Apagar el interruptor general quita todas las geocercas; desactivar un comercio quita solo la suya.
 
+## Detección automática de gastos (solo en la app Android)
+
+Si activas **Detectar gastos por notificaciones** en Configuración > Detección automática, la app lee las notificaciones de tus bancos y Google Wallet (Nu, Revolut, Nayax y similares) y te avisa con una notificación propia **"Gasto detectado · $XX"** con botones **Guardar** y **Revisar**.
+
+- Al activarlo te pedirá el permiso de "acceso a notificaciones" en los ajustes del sistema. Sin ese permiso la función no puede funcionar.
+- Nada se registra solo: al tocar **Guardar** se crea el movimiento directo cuando la cuenta se identificó con certeza; si no, se abre el formulario prellenado. **Revisar** abre el formulario para que confirmes o corrijas.
+- Las transferencias entre tus cuentas se agrupan en una sola (si llegan la salida y la entrada con el mismo monto en menos de 2 minutos).
+- Las detecciones que no hayas guardado quedan en **Por revisar** dentro de la misma sección de Configuración.
+- Todo el procesamiento es local en tu teléfono; ninguna notificación sale del dispositivo. Solo funciona en Android.
+
 ## Configuración: apariencia
 
 - Crea tu propio tema con tus colores (principal, secundario, fondo y barra de navegación) tocando cada color: se abre una mini ventana con el espectro, la cuadrícula y el código hexadecimal; o usa el modo Claro, Oscuro o Automático.

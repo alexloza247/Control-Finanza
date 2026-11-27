@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Aviso propio "Gasto detectado" con botones Guardar/Revisar
+         (Android 13+ pide permiso en tiempo de ejecución; en versiones
+         anteriores se declara sin efecto). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- Escucha las notificaciones de bancos/Google Wallet. Solo procesa
+             algo si el usuario concedió el permiso en Ajustes del sistema Y
+             activó el interruptor en la app (bandera en SharedPreferences). -->
+        <service
+            android:name=".ExpenseListenerService"
+            android:exported="true"
+            android:label="Detección de gastos"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <!-- Botones Guardar/Revisar de la notificación de detección. -->
+        <receiver android:name=".DetectionReceiver" android:exported="false" />
+    </application>
+</manifest>
