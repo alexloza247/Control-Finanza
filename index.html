@@ -1807,7 +1807,7 @@ function setMasterNotifications(on){var st=settingsDef();if(!on){st.notification
    para abrir los ajustes del sistema. Al desactivar se quitan TODAS las
    geocercas nativas. Los comercios se guardan en S.geofences y viajan en el
    respaldo. En el navegador (sin plugin) la función no hace nada. */
-var geoPerm=null,geoPermAt=0,geoPermBusy=false;
+var geoPerm=null,geoPermAt=0,geoPermBusy=false,geoSyncError='';
 function geoDef(){settingsDef();return S.geofences}
 function hasCapGeofence(){try{var C=window.Capacitor;return !!(C&&C.Plugins&&C.Plugins.Geofence&&C.Plugins.Geofence.syncPlaces)}catch(e){return false}}
 function syncGeofences(){
@@ -1816,9 +1816,9 @@ function syncGeofences(){
   var g=geoDef();
   var list=(g.enabled?g.places.filter(function(p){return p.active!==false}):[]).map(function(p){return {id:p.id,name:p.name,lat:+p.lat,lng:+p.lng,radius:+p.radius||100}});
   var p=window.Capacitor.Plugins.Geofence.syncPlaces({placesJson:JSON.stringify(list)});
-  if(p&&p.catch)p.catch(function(){});
+  if(p&&p.then)p.then(function(){if(geoSyncError){geoSyncError='';if(tab==='cfg')render()}},function(e){geoSyncError=(e&&e.message)?String(e.message):'error desconocido';if(tab==='cfg')render()});
   return true;
- }catch(e){return false}
+ }catch(e){geoSyncError='error desconocido';return false}
 }
 function refreshGeoStatus(force){
  try{
@@ -2027,6 +2027,7 @@ function geoSettingsHtml(){
  else if(geoPerm&&!geoPerm.fine)status='Falta el permiso de ubicación. Vuelve a activar el interruptor para pedirlo.';
  else if(geoPerm&&!geoPerm.background)status='Falta el permiso de ubicación en segundo plano: sin él, el aviso solo llega con la app abierta o recién usada. Concédelo en los ajustes del sistema.';
  else if(geoPerm&&!geoPerm.notifications)status='Falta el permiso de notificaciones: sin él no se verá el aviso al salir del comercio.';
+ else if(geoSyncError)status='No se pudieron activar las geocercas en este teléfono ('+geoSyncError+'). Revisa que la ubicación esté activada.';
  else status='Activado · al salir de un comercio activo te llega un aviso para registrar el gasto.';
  var btns='';
  if(on)btns+='<button class="btn ghost" id="set_geo_places" type="button" style="margin-top:10px">Ver comercios</button>';
@@ -2207,7 +2208,7 @@ function swipeEnd(e){
 }
 document.addEventListener('touchstart',swipeStart,{passive:true});
 document.addEventListener('touchend',swipeEnd,{passive:true});
-$('fab').onclick=function(){open('<h2 style="margin-top:0">Agregar</h2><button class="btn" id="fb_tx">Nuevo movimiento</button><button class="btn ghost" id="fb_bill" style="margin-top:10px">Nuevo pago próximo</button><button class="btn ghost" id="cn" style="margin-top:10px">Cancelar</button>');$('fb_tx').onclick=function(){txForm()};$('fb_bill').onclick=function(){billForm()};$('cn').onclick=close};setTimeout(initCloud,0);settingsDef();applyTheme();try{var mm=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');if(mm&&mm.addEventListener)mm.addEventListener('change',function(){if(settingsDef().mode==='auto')applyTheme()})}catch(e){}scheduleLocalReminder();scheduleBillReminders();registerLocalNotificationTap();registerBackButton();registerWidgetLinks();setInterval(checkReminder,60000);setTimeout(checkGeofencePending,500);setTimeout(checkPendingDetections,900);
+$('fab').onclick=function(){open('<h2 style="margin-top:0">Agregar</h2><button class="btn" id="fb_tx">Nuevo movimiento</button><button class="btn ghost" id="fb_bill" style="margin-top:10px">Nuevo pago próximo</button><button class="btn ghost" id="cn" style="margin-top:10px">Cancelar</button>');$('fb_tx').onclick=function(){txForm()};$('fb_bill').onclick=function(){billForm()};$('cn').onclick=close};setTimeout(initCloud,0);settingsDef();applyTheme();try{var mm=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');if(mm&&mm.addEventListener)mm.addEventListener('change',function(){if(settingsDef().mode==='auto')applyTheme()})}catch(e){}scheduleLocalReminder();scheduleBillReminders();registerLocalNotificationTap();registerBackButton();registerWidgetLinks();setInterval(checkReminder,60000);setTimeout(checkGeofencePending,500);setTimeout(checkPendingDetections,900);setTimeout(function(){try{syncGeofences()}catch(e){}},2500);
 render();syncWidgetSnapshot();
 })();
 </script>
