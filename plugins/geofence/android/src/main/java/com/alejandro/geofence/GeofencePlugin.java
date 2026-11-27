@@ -64,7 +64,11 @@ public class GeofencePlugin extends Plugin {
     public static PendingIntent geofencePendingIntent(Context ctx) {
         Intent intent = new Intent(ctx, GeofenceReceiver.class);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Play Services necesita modificar el intent para entregar el
+            // evento de geocerca: en Android 12+ debe ser mutable.
+            flags |= PendingIntent.FLAG_MUTABLE;
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             flags |= PendingIntent.FLAG_IMMUTABLE;
         }
         return PendingIntent.getBroadcast(ctx, 0, intent, flags);
