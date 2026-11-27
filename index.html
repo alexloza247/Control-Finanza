@@ -1960,6 +1960,7 @@ function checkPendingDetections(){
  try{
   if(!hasCapNotifDetect()||!detectOn())return;
   var pl=detectPlugin();
+  var runDetections=function(){
   var p=pl.getPendingDetections();
   if(!p||!p.then)return;
   p.then(function(res){
@@ -1979,6 +1980,9 @@ function checkPendingDetections(){
     }else openDetectionForm(d);
    }
   }).catch(function(){});
+  };
+  var cl=null;try{if(pl.consumeLaunchAction)cl=pl.consumeLaunchAction()}catch(e){}
+  if(cl&&cl.then)cl.then(runDetections).catch(runDetections);else runDetections();
  }catch(e){}
 }
 function detectKindLabel(k){if(k==='income')return 'Ingreso';if(k==='transfer'||k==='transfer_out'||k==='transfer_in')return 'Transferencia';return 'Gasto'}

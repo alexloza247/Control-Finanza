@@ -33,6 +33,8 @@ export interface NotificationListenerPlugin {
     getPendingDetections(): Promise<{ detectionsJson: string }>;
     /** Resuelve una detección: saved/dismissed la quitan de la cola; requeue la regresa a pending. */
     resolveDetection(options: { id: string; action: string }): Promise<void>;
+    /** Lee (y consume) la acción con la que se abrió la app desde la notificación de detección (Guardar/Revisar). Resuelve con id vacío si no hay ninguna. */
+    consumeLaunchAction(): Promise<{ id: string; action: string }>;
     /** Vacía la cola de detecciones. */
     clearAll(): Promise<void>;
 }

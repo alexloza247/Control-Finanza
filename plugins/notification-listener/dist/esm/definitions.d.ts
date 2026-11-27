@@ -32,5 +32,9 @@ export interface NotificationListenerPlugin {
         id: string;
         action: string;
     }): Promise<void>;
+    consumeLaunchAction(): Promise<{
+        id: string;
+        action: string;
+    }>;
     clearAll(): Promise<void>;
 }

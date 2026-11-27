@@ -41,6 +41,11 @@ import org.json.JSONArray;
 )
 public class NotificationListenerPlugin extends Plugin {
 
+    // Acción con la que se abrió la app desde la notificación de detección
+    // (Guardar/Revisar). Se captura al llegar el intent y se consume una vez.
+    private String pendingLaunchId;
+    private String pendingLaunchAction;
+
     private boolean listenerEnabled() {
         try {
             Context ctx = getContext();
@@ -142,6 +147,77 @@ public class NotificationListenerPlugin extends Plugin {
             DetectionStore.removeById(getContext(), id);
         }
         call.resolve();
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        captureLaunchAction(intent);
+        try {
+            if (getActivity() != null) {
+                getActivity().setIntent(intent);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void captureLaunchAction(Intent intent) {
+        if (intent == null) {
+            return;
+        }
+        String id = intent.getStringExtra(ExpenseListenerService.EXTRA_ID);
+        if (id != null && !id.isEmpty()) {
+            pendingLaunchId = id;
+            String a = intent.getStringExtra(ExpenseListenerService.EXTRA_ACTION);
+            pendingLaunchAction = (a != null && !a.isEmpty()) ? a : "review";
+        }
+    }
+
+    /**
+     * Lee la acción con la que se abrió la app desde la notificación de
+     * detección (botones Guardar/Revisar). Marca la detección en la cola
+     * (save/review), quita la notificación y resuelve con {id, action};
+     * si no hay ninguna, resuelve con id vacío. Se consume una sola vez.
+     */
+    @PluginMethod
+    public void consumeLaunchAction(PluginCall call) {
+        JSObject r = new JSObject();
+        try {
+            if (pendingLaunchId == null && getActivity() != null) {
+                captureLaunchAction(getActivity().getIntent());
+            }
+            String id = pendingLaunchId;
+            String action = pendingLaunchAction;
+            pendingLaunchId = null;
+            pendingLaunchAction = null;
+            try {
+                Intent cur = getActivity() != null ? getActivity().getIntent() : null;
+                if (cur != null) {
+                    cur.removeExtra(ExpenseListenerService.EXTRA_ID);
+                    cur.removeExtra(ExpenseListenerService.EXTRA_ACTION);
+                }
+            } catch (Exception ignored) {
+            }
+            if (id != null && !id.isEmpty()) {
+                org.json.JSONObject o = DetectionStore.findById(getContext(), id);
+                if (o != null) {
+                    String st = "save".equals(action) ? "save" : "review";
+                    DetectionStore.updateStatus(getContext(), id, st);
+                    try {
+                        android.app.NotificationManager nm =
+                            (android.app.NotificationManager)
+                                getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+                        if (nm != null) {
+                            nm.cancel(o.optInt("notifId", 0));
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    r.put("id", id);
+                    r.put("action", st);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        call.resolve(r);
     }
 
     @PluginMethod

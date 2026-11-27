@@ -47,6 +47,7 @@ public class ExpenseListenerService extends NotificationListenerService {
     public static final String ACTION_SAVE = "com.alejandro.controlfinanzas.DETECT_SAVE";
     public static final String ACTION_REVIEW = "com.alejandro.controlfinanzas.DETECT_REVIEW";
     public static final String EXTRA_ID = "detect_id";
+    public static final String EXTRA_ACTION = "detect_action";
 
     private static final long DEDUPE_WINDOW_MS = 120_000L;
     private static final Pattern MONEY =
@@ -260,19 +261,24 @@ public class ExpenseListenerService extends NotificationListenerService {
                 }
             }
 
-            Intent saveIntent = new Intent(ctx, DetectionReceiver.class);
-            saveIntent.setAction(ACTION_SAVE);
-            saveIntent.putExtra(EXTRA_ID, id);
+            // Las acciones abren la app directamente (Activity PendingIntent):
+            // el sistema inicia la actividad por el toque del usuario, algo
+            // que Android sí permite siempre. Un broadcast que luego intenta
+            // abrir la app desde segundo plano lo bloquean las restricciones
+            // de Android 10+ en muchos teléfonos. La app lee los extras con
+            // consumeLaunchAction() al abrirse.
             PendingIntent savePi =
-                PendingIntent.getBroadcast(
-                    ctx, notifId, saveIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-            Intent reviewIntent = new Intent(ctx, DetectionReceiver.class);
-            reviewIntent.setAction(ACTION_REVIEW);
-            reviewIntent.putExtra(EXTRA_ID, id);
+                PendingIntent.getActivity(
+                    ctx,
+                    notifId,
+                    launchIntent(ctx, id, "save"),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             PendingIntent reviewPi =
-                PendingIntent.getBroadcast(
-                    ctx, notifId + 1, reviewIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                PendingIntent.getActivity(
+                    ctx,
+                    notifId + 1,
+                    launchIntent(ctx, id, "review"),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
             int icon;
             try {
@@ -290,6 +296,17 @@ public class ExpenseListenerService extends NotificationListenerService {
                     .setAutoCancel(true)
                     .addAction(0, "Guardar", savePi)
                     .addAction(0, "Revisar", reviewPi);
+            Intent contentIntent = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+            if (contentIntent != null) {
+                contentIntent.addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                b.setContentIntent(
+                    PendingIntent.getActivity(
+                        ctx,
+                        notifId + 2,
+                        contentIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            }
             nm.notify(notifId, b.build());
         } catch (Exception ignored) {
         }
@@ -433,5 +450,20 @@ public class ExpenseListenerService extends NotificationListenerService {
             }
         }
         return out.toString();
+    }
+
+    /** Intent que abre la app llevando la detección y la acción elegida. */
+    private static Intent launchIntent(Context ctx, String id, String action) {
+        Intent i = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+        if (i == null) {
+            i = new Intent();
+        }
+        i.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        i.putExtra(EXTRA_ID, id);
+        i.putExtra(EXTRA_ACTION, action);
+        return i;
     }
 }
