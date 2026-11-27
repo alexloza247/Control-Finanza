@@ -78,7 +78,7 @@ En **Configuración > Notificaciones** está el interruptor maestro: si está ap
 
 ## Recordatorio por ubicación (solo en la app)
 
-Si activas **Recordatorio por ubicación** en Configuración > Ubicación, la app te avisa al salir de un comercio registrado para que registres el gasto. Funciona aunque la app esté cerrada.
+Si activas **Recordatorio por ubicación** en Configuración > Detección inteligente, la app te avisa al salir de un comercio registrado para que registres el gasto. Funciona aunque la app esté cerrada.
 
 - Al activarlo te pedirá el permiso de ubicación. Para que el aviso llegue con la app cerrada también hace falta el permiso de ubicación en segundo plano ("Permitir todo el tiempo"): si falta, la misma sección te explica y te lleva a los ajustes del sistema.
 - Toca **Ver comercios** para ver tus comercios registrados, agregar nuevos, editarlos, desactivarlos o eliminarlos. Cada comercio se puede activar o desactivar por separado.
@@ -88,7 +88,7 @@ Si activas **Recordatorio por ubicación** en Configuración > Ubicación, la ap
 
 ## Detección automática de gastos (solo en la app Android)
 
-Si activas **Detectar gastos por notificaciones** en Configuración > Detección automática, la app lee las notificaciones de tus bancos y Google Wallet (Nu, Revolut, Nayax y similares) y te avisa con una notificación propia **"Gasto detectado · $XX"** con botones **Guardar** y **Revisar**.
+Si activas **Detectar gastos por notificaciones** en Configuración > Detección inteligente, la app lee las notificaciones de tus bancos y Google Wallet (Nu, Revolut, Nayax y similares) y te avisa con una notificación propia **"Gasto detectado · $XX"** con botones **Guardar** y **Revisar**.
 
 - Al activarlo te pedirá el permiso de "acceso a notificaciones" en los ajustes del sistema. Sin ese permiso la función no puede funcionar.
 - Nada se registra solo: al tocar **Guardar** se crea el movimiento directo cuando la cuenta se identificó con certeza; si no, se abre el formulario prellenado. **Revisar** abre el formulario para que confirmes o corrijas.
