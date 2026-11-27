@@ -1975,7 +1975,7 @@ function checkPendingDetections(){
     if($('modal')&&$('modal').innerHTML.trim())return;
     lastDetectHandled=d.id;lastDetectHandledAt=now;
     if(d.status==='save'){
-     if(canSaveDetectionDirect(d)){saveDetectionDirect(d);detectPendingCache=detectPendingCache.filter(function(x){return x.id!==d.id});say('Detección guardada · '+money(+d.amount||0));render()}
+     if(canSaveDetectionDirect(d)){saveDetectionDirect(d);detectPendingCache=detectPendingCache.filter(function(x){return x.id!==d.id});tab='tx';say('Detección guardada · '+money(+d.amount||0));render()}
      else openDetectionForm(d);
     }else openDetectionForm(d);
    }
@@ -1992,7 +1992,7 @@ function detectRowHtml(d){
  if(d.merchant)sub+=' · '+esc(d.merchant);
  var hint=d.kind==='transfer'?((d.fromHint||'?')+' → '+(d.toHint||'?')):(d.accountHint||'');
  if(hint)sub+=' · '+esc(hint);
- return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="t" style="font-size:15px">'+esc(sub)+'</div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" type="button" data-dp-save="'+esc(d.id)+'" style="flex:1">Guardar</button><button class="btn ghost" type="button" data-dp-review="'+esc(d.id)+'" style="flex:1">Revisar</button><button class="btn ghost" type="button" data-dp-del="'+esc(d.id)+'" style="flex:none;padding:10px 12px">✕</button></div></div>';
+ return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="t" style="font-size:15px">'+esc(sub)+'</div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" type="button" data-dp-save="'+esc(d.id)+'" style="flex:1;min-width:0">Guardar</button><button class="btn ghost" type="button" data-dp-review="'+esc(d.id)+'" style="flex:1;min-width:0">Revisar</button><button class="btn ghost" type="button" data-dp-del="'+esc(d.id)+'" style="flex:none;width:auto;padding:10px 12px">✕</button></div></div>';
 }
 function openDetectPending(){
  var arr=detectPendingCache||[];
@@ -2006,7 +2006,7 @@ function openDetectPending(){
    if(!d)return;
    if(b.hasAttribute('data-dp-del')){resolveDetectionNative(id,'dismissed');detectPendingCache=detectPendingCache.filter(function(x){return x.id!==id});openDetectPending();say('Detección descartada');return}
    if(b.hasAttribute('data-dp-review')){close();openDetectionForm(d);return}
-   if(canSaveDetectionDirect(d)){saveDetectionDirect(d);detectPendingCache=detectPendingCache.filter(function(x){return x.id!==id});close();render();say('Detección guardada · '+money(+d.amount||0))}
+   if(canSaveDetectionDirect(d)){saveDetectionDirect(d);detectPendingCache=detectPendingCache.filter(function(x){return x.id!==id});close();tab='tx';render();say('Detección guardada · '+money(+d.amount||0))}
    else{close();openDetectionForm(d)}
   };
  })(btns[i])}
@@ -2217,7 +2217,7 @@ function swipeEnd(e){
 }
 document.addEventListener('touchstart',swipeStart,{passive:true});
 document.addEventListener('touchend',swipeEnd,{passive:true});
-$('fab').onclick=function(){open('<h2 style="margin-top:0">Agregar</h2><button class="btn" id="fb_tx">Nuevo movimiento</button><button class="btn ghost" id="fb_bill" style="margin-top:10px">Nuevo pago próximo</button><button class="btn ghost" id="cn" style="margin-top:10px">Cancelar</button>');$('fb_tx').onclick=function(){txForm()};$('fb_bill').onclick=function(){billForm()};$('cn').onclick=close};setTimeout(initCloud,0);settingsDef();applyTheme();try{var mm=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');if(mm&&mm.addEventListener)mm.addEventListener('change',function(){if(settingsDef().mode==='auto')applyTheme()})}catch(e){}scheduleLocalReminder();scheduleBillReminders();registerLocalNotificationTap();registerBackButton();registerWidgetLinks();setInterval(checkReminder,60000);setTimeout(checkGeofencePending,500);setTimeout(checkPendingDetections,900);setTimeout(function(){try{syncGeofences()}catch(e){}},2500);
+$('fab').onclick=function(){open('<h2 style="margin-top:0">Agregar</h2><button class="btn" id="fb_tx">Nuevo movimiento</button><button class="btn ghost" id="fb_bill" style="margin-top:10px">Nuevo pago próximo</button><button class="btn ghost" id="cn" style="margin-top:10px">Cancelar</button>');$('fb_tx').onclick=function(){txForm()};$('fb_bill').onclick=function(){billForm()};$('cn').onclick=close};setTimeout(initCloud,0);settingsDef();applyTheme();try{var mm=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');if(mm&&mm.addEventListener)mm.addEventListener('change',function(){if(settingsDef().mode==='auto')applyTheme()})}catch(e){}scheduleLocalReminder();scheduleBillReminders();registerLocalNotificationTap();registerBackButton();registerWidgetLinks();setInterval(checkReminder,60000);setTimeout(checkGeofencePending,500);setTimeout(checkPendingDetections,900);try{document.addEventListener('visibilitychange',function(){if(!document.hidden)checkPendingDetections()});window.addEventListener('focus',function(){checkPendingDetections()})}catch(e){}setTimeout(function(){try{syncGeofences()}catch(e){}},2500);
 render();syncWidgetSnapshot();
 })();
 </script>
