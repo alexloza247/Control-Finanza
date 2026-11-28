@@ -1956,8 +1956,8 @@ function saveDetectionDirect(d){
  var tx={id:uid(),type:p.type,amt:p.amt,acc:p.acc,to:p.type==='transfer'?p.to:null,cat:p.type==='transfer'?'':(allCats()[0]||''),note:p.note||'',date:p.date,time:p.time,msi:0,msiUnit:'months'};
  S.tx.push(tx);save();resolveDetectionNative(d.id,'saved');return true;
 }
-function openDetectionForm(d){
- if($('modal')&&$('modal').innerHTML.trim())return false;
+function openDetectionForm(d,force){
+ if(!force&&$('modal')&&$('modal').innerHTML.trim())return false;
  resolveDetectionNative(d.id,'requeue');
  txForm(null,detectionPreset(d));
  return true;
@@ -2011,9 +2011,9 @@ function openDetectPending(){
    var d=null;for(var j=0;j<detectPendingCache.length;j++)if(detectPendingCache[j].id===id)d=detectPendingCache[j];
    if(!d)return;
    if(b.hasAttribute('data-dp-del')){resolveDetectionNative(id,'dismissed');detectPendingCache=detectPendingCache.filter(function(x){return x.id!==id});openDetectPending();say('Detección descartada');return}
-   if(b.hasAttribute('data-dp-review')){close();openDetectionForm(d);return}
+   if(b.hasAttribute('data-dp-review')){close();openDetectionForm(d,true);return}
    if(canSaveDetectionDirect(d)){saveDetectionDirect(d);detectPendingCache=detectPendingCache.filter(function(x){return x.id!==id});close();tab='tx';render();say('Detección guardada · '+money(+d.amount||0))}
-   else{close();openDetectionForm(d)}
+   else{close();openDetectionForm(d,true)}
   };
  })(btns[i])}
 }
