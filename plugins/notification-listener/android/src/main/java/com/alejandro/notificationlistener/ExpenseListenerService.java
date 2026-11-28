@@ -352,15 +352,21 @@ public class ExpenseListenerService extends NotificationListenerService {
             return null;
         }
         String low = all.toLowerCase(Locale.ROOT);
+        // Notificaciones promocionales (descuentos, alertas de venta, cupones):
+        // nunca son movimientos, aunque mencionen montos. Ej.: "llévate $200 OFF
+        // al comprar desde $1,200" de Mercado Libre se leía como gasto de $200.
+        if (isPromo(low)) {
+            return null;
+        }
         Parsed p = new Parsed();
         p.amount = amount;
 
-        boolean hasRecibiste = low.contains("recibiste") || low.contains("recibido") || low.contains("te depositaron");
-        boolean hasTransferWord = low.contains("transferencia");
-        boolean hasEnviado = low.contains("has enviado") || low.contains("enviaste") || low.contains("envío realizado") || low.contains("transferencia realizada");
-        boolean hasGasto = low.contains("gastado") || low.contains("gastaste") || low.contains("compraste")
-            || low.contains("compra") || low.contains("cargo") || low.contains("consumo")
-            || low.contains("pago realizado") || low.contains("pagaste");
+        boolean hasRecibiste = containsWord(low, "recibiste") || containsWord(low, "recibido") || low.contains("te depositaron");
+        boolean hasTransferWord = containsWord(low, "transferencia");
+        boolean hasEnviado = low.contains("has enviado") || containsWord(low, "enviaste") || containsWord(low, "envió") || low.contains("envío realizado") || low.contains("transferencia realizada");
+        boolean hasGasto = containsWord(low, "gastado") || containsWord(low, "gastaste") || containsWord(low, "gastó") || containsWord(low, "compraste")
+            || containsWord(low, "compró") || containsWord(low, "compra") || containsWord(low, "cargo") || containsWord(low, "consumo")
+            || low.contains("pago realizado") || containsWord(low, "pagaste");
 
         if (hasRecibiste) {
             p.kind = hasTransferWord ? "transfer_in" : "income";
@@ -432,6 +438,29 @@ public class ExpenseListenerService extends NotificationListenerService {
             p.toHint = hint;
         }
         return p;
+    }
+
+    /** Palabra completa (con límites de palabra), no subcadena: "comprar" no cuenta como "compra". */
+    private static boolean containsWord(String low, String word) {
+        return Pattern.compile("\\b" + Pattern.quote(word) + "\\b").matcher(low).find();
+    }
+
+    /** Notificaciones promocionales/de venta: descuentos, cupones, alertas de temporada. */
+    private static boolean isPromo(String low) {
+        return low.contains(" off")
+            || low.contains("% off")
+            || low.contains("descuento")
+            || low.contains("oferta")
+            || low.contains("promoción") || low.contains("promocion")
+            || low.contains("cupón") || low.contains("cupon")
+            || low.contains("black friday")
+            || low.contains("llévate") || low.contains("llevate")
+            || low.contains("compra desde")
+            || low.contains("desde $")
+            || low.contains("envío gratis") || low.contains("envio gratis")
+            || low.contains("hot sale") || low.contains("buen fin")
+            || low.contains("cyber monday") || low.contains("cybermonday")
+            || low.contains("ahorra ");
     }
 
     private static String titleCase(String s) {
