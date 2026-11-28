@@ -1270,8 +1270,8 @@ function txs(){var h='<h1>Movimientos</h1>';if(!S.tx.length)return h+txTopBtnsHt
 function txTopBtnsHtml(){
  var n=(typeof detectPendingCache!=='undefined'&&detectPendingCache)?detectPendingCache.length:0;
  var showDetect=false;try{showDetect=detectOn()}catch(e){}
- var detectBtn=showDetect?'<button class="btn ghost" id="tx_detect_pending" type="button" style="flex:1;min-width:0">Por revisar'+(n?' ('+n+')':'')+'</button>':'';
- return '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" id="tx_adj_bal" type="button" style="flex:1;min-width:0">Ajustar saldos</button>'+detectBtn+'</div>';
+ var detectBtn=showDetect?'<button class="btn" id="tx_detect_pending" type="button" style="flex:1;min-width:0">Por revisar'+(n?' ('+n+')':'')+'</button>':'';
+ return '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="tx_adj_bal" type="button" style="flex:1;min-width:0">Ajustar saldos</button>'+detectBtn+'</div>';
 }
 function wireTx(){var q=$('tx_q');if(q){q.oninput=function(){txQ=q.value;render()};if(txQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}var f=$('tx_f');if(f)f.onclick=function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(!k)return;txType=k;render()};var ac=$('tx_acc');if(ac)ac.onchange=function(){txAcc=ac.value;render()};var ab=$('tx_adj_bal');if(ab)ab.onclick=function(){openConfirmModal()};var dp=$('tx_detect_pending');if(dp)dp.onclick=function(){openDetectPending()}}
 function txsOld(){return '<h1>Movimientos</h1>'+(S.tx.length?'<div style="margin-top:12px">'+list(S.tx.slice().sort(cmp))+'</div>':'<div class="empty">Aún no hay movimientos. Toca + para agregar uno.</div>')}
