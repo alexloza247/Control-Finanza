@@ -144,6 +144,7 @@ input,select{width:100%;font:inherit;padding:11px;border-radius:10px;border:1px 
 .seg button.on{background:var(--ink);color:var(--bg)}
 #tx_f{flex-wrap:nowrap}
 #tx_f button{flex:1 1 auto;min-width:0;font-size:12px;padding:10px 4px}
+input[type=range]{accent-color:var(--primary)}
 .dot.bill{background:#3B82C4}
 .dot.mv{background:var(--secondary)}
 .mini{font:inherit;font-weight:600;font-size:14px;padding:9px 14px;border-radius:10px;border:1px solid var(--g);background:var(--g);color:#fff;margin-top:6px}
@@ -2113,9 +2114,10 @@ function openCommerces(){
 function geoForm(place){
  var p=place?Object.assign({},place):{id:'',name:'',lat:null,lng:null,radius:100,active:true};
  geoPin=(p.lat!=null&&p.lng!=null&&isFinite(+p.lat)&&isFinite(+p.lng))?{lat:+p.lat,lng:+p.lng}:null;
+ var r0=Math.max(30,Math.min(500,Math.round((+p.radius||100)/10)*10));
  open('<h2 style="margin-top:0">'+(place?'Editar comercio':'Nuevo comercio')+'</h2>'+
   '<label>Nombre</label><input id="g_name" value="'+esc(p.name||'')+'" placeholder="Ej. Oxxo de la esquina" maxlength="40">'+
-  '<label>Radio (metros)</label><input id="g_radius" type="number" inputmode="numeric" min="30" max="500" value="'+(+p.radius||100)+'">'+
+  '<label>Radio (metros)</label><div style="display:flex;align-items:center;gap:10px"><input id="g_radius" type="range" min="30" max="500" step="10" value="'+r0+'" style="flex:1;min-width:0"><span id="g_radius_v" style="min-width:64px;text-align:right;font-weight:600">'+r0+' m</span></div>'+
   '<label>Ubicación</label><div class="m">Mueve el pin hasta el comercio, toca el mapa para moverlo, o usa tu ubicación actual.</div>'+
   '<div id="g_map"></div>'+
   '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn ghost" id="g_here" style="flex:1">Usar mi ubicación actual</button></div>'+
@@ -2151,10 +2153,10 @@ function initGeoMap(p){
   var icon=L.divIcon({className:'geopin',html:'<div class="geopin-dot"></div>',iconSize:[22,22],iconAnchor:[11,11]});
   var marker=L.marker([center.lat,center.lng],{draggable:true,icon:icon}).addTo(map);
   geoPin={lat:center.lat,lng:center.lng};
-  var circle=L.circle([center.lat,center.lng],{radius:+p.radius||100,color:'#1F7A5C',weight:2,fillOpacity:0.12}).addTo(map);
+  var circle=L.circle([center.lat,center.lng],{radius:Math.max(30,Math.min(500,Math.round((+p.radius||100)/10)*10)),color:'#1F7A5C',weight:2,fillOpacity:0.12}).addTo(map);
   marker.on('dragend',function(){try{var ll=marker.getLatLng();geoPin={lat:ll.lat,lng:ll.lng};circle.setLatLng(ll)}catch(e){}});
   map.on('click',function(e){try{marker.setLatLng(e.latlng);circle.setLatLng(e.latlng);geoPin={lat:e.latlng.lat,lng:e.latlng.lng}}catch(err){}});
-  var rEl=$('g_radius');if(rEl)rEl.oninput=function(){try{circle.setRadius(Math.max(30,Math.min(500,+rEl.value||100)))}catch(e){}};
+  var rEl=$('g_radius'),rV=$('g_radius_v');if(rEl)rEl.oninput=function(){var v=Math.max(30,Math.min(500,+rEl.value||100));try{circle.setRadius(v)}catch(e){}if(rV)rV.textContent=v+' m'};
   setTimeout(function(){try{map.invalidateSize()}catch(e){}},80);
   geoMap=map;geoMarker=marker;geoCircle=circle;
  }catch(e){}
