@@ -1125,8 +1125,8 @@ function openFreeDetail(){
  var fp=freeParts();
  var h='<h2 style="margin-top:0">¿Cómo se calcula?</h2>';
  h+='<div class="m">Es tu dinero disponible (efectivo y débito) menos lo que tienes que pagar en los próximos 30 días: las mensualidades de tus tarjetas y tus pagos próximos.</div>';
- h+='<div style="margin-top:14px"><div class="row"><span>Dinero disponible</span><b>'+money(fp.avail)+'</b></div>';
- var cardRows=[];
+ h+='<div style="margin-top:16px"><div class="row"><span>Dinero disponible</span><b>'+money(fp.avail)+'</b></div>';
+ var cardItems=[];
  S.accounts.forEach(function(a){
   if(a.type!=='credit')return;
   var m=msiMonth(a);
@@ -1138,19 +1138,21 @@ function openFreeDetail(){
   var nd=nextDueCard(a);
   var when=nd?dueLabel(nd.days):'';
   var amt=Math.round(m*cnt*100)/100;
-  cardRows.push('<div class="row"><div><div>'+esc(a.name)+'</div><div class="m">'+(bwq?(cnt+' quincena'+(cnt>1?'s':'')+' de '+money(m)):(when||'mensualidad'))+'</div></div><b>'+money(amt)+'</b></div>');
+  cardItems.push({days:nd?nd.days:999,html:'<div class="row" style="padding:7px 0;align-items:flex-start"><div style="min-width:0"><div>'+esc(a.name)+'</div><div class="m">'+(bwq?(cnt+' quincena'+(cnt>1?'s':'')+' de '+money(m)):(when||'mensualidad'))+'</div></div><b style="white-space:nowrap;margin-left:10px">'+money(amt)+'</b></div>'});
  });
- h+='<div class="row" style="margin-top:10px"><b>Tarjetas (próximos 30 días)</b><b>'+money(-fp.cards)+'</b></div>';
- h+=cardRows.length?cardRows.join(''):'<div class="m">Sin mensualidades en los próximos 30 días.</div>';
- var billRows=[];
+ cardItems.sort(function(x,y){return x.days-y.days});
+ h+='<div class="row" style="margin-top:14px;padding-bottom:6px;border-bottom:1px solid var(--line)"><b>Tarjetas (próximos 30 días)</b><b>'+money(-fp.cards)+'</b></div>';
+ h+=cardItems.length?cardItems.map(function(c){return c.html}).join(''):'<div class="m" style="padding:8px 0">Sin mensualidades en los próximos 30 días.</div>';
+ var billItems=[];
  BL().forEach(function(b){
   var cnt=billCountInWindow(b,30);
   if(!cnt)return;
   var amt=Math.round((+b.amt||0)*cnt*100)/100;
-  billRows.push('<div class="row"><div><div>'+esc(b.name)+'</div><div class="m">'+(cnt>1?(cnt+' pagos de '+money(b.amt||0)):(billLabel(daysTo(b.next))+' · '+b.next))+'</div></div><b>'+money(amt)+'</b></div>');
+  billItems.push({days:daysTo(b.next),html:'<div class="row" style="padding:7px 0;align-items:flex-start"><div style="min-width:0"><div>'+esc(b.name)+'</div><div class="m">'+(cnt>1?(cnt+' pagos de '+money(b.amt||0)):(billLabel(daysTo(b.next))+' · '+b.next))+'</div></div><b style="white-space:nowrap;margin-left:10px">'+money(amt)+'</b></div>'});
  });
- h+='<div class="row" style="margin-top:10px"><b>Pagos próximos (próximos 30 días)</b><b>'+money(-fp.bills)+'</b></div>';
- h+=billRows.length?billRows.join(''):'<div class="m">Sin pagos próximos en los próximos 30 días.</div>';
+ billItems.sort(function(x,y){return x.days-y.days});
+ h+='<div class="row" style="margin-top:14px;padding-bottom:6px;border-bottom:1px solid var(--line)"><b>Pagos próximos (próximos 30 días)</b><b>'+money(-fp.bills)+'</b></div>';
+ h+=billItems.length?billItems.map(function(c){return c.html}).join(''):'<div class="m" style="padding:8px 0">Sin pagos próximos en los próximos 30 días.</div>';
  h+='<div class="row" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><b>Puedes gastar</b><b>'+money(fp.free)+'</b></div>';
  h+='<div style="margin-top:16px"><button class="btn" id="fd_close">Cerrar</button></div>';
  open(h);
