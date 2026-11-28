@@ -278,10 +278,24 @@ public class ExpenseListenerService extends NotificationListenerService {
                     launchIntent(ctx, id, "review"),
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-            int icon;
+            // Icono de la notificación: el icono de la app, el mismo que
+            // muestran las demás notificaciones. getApplicationInfo() puede
+            // devolver null o lanzar excepción en algunos contextos (de ahí
+            // salía el círculo con la "i" de respaldo), así que se resuelve
+            // con respaldo al recurso ic_launcher.
+            int icon = 0;
             try {
-                icon = ctx.getApplicationInfo().icon;
-            } catch (Exception e) {
+                ApplicationInfo ai = ctx.getApplicationInfo();
+                if (ai != null) icon = ai.icon;
+            } catch (Exception ignored) {
+            }
+            if (icon == 0) {
+                icon = ctx.getResources().getIdentifier("ic_launcher", "mipmap", ctx.getPackageName());
+            }
+            if (icon == 0) {
+                icon = ctx.getResources().getIdentifier("ic_launcher", "drawable", ctx.getPackageName());
+            }
+            if (icon == 0) {
                 icon = android.R.drawable.ic_dialog_info;
             }
             NotificationCompat.Builder b =
