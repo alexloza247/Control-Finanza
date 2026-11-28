@@ -1060,13 +1060,108 @@ function animCharts(){
  }
  requestAnimationFrame(step);
 }
-function freeMoney(){var avail=0;S.accounts.forEach(function(a){if(a.type!=='credit')avail+=balance(a)});var n=new Date(),y=n.getFullYear(),mo=n.getMonth(),bills=0;BL().forEach(function(b){bills+=(+b.amt||0)*billDatesInMonth(b,y,mo).length});var msi=0;S.accounts.forEach(function(a){if(a.type==='credit')msi+=msiMonth(a)});return Math.round((avail-bills-msi)*100)/100}
+/* Cuántas veces vence una tarjeta en los próximos `days` días (para proyectar). */
+function cardDueCountInWindow(a,days){
+ var n=new Date();n.setHours(0,0,0,0);
+ var end=new Date(n);end.setDate(end.getDate()+days);
+ var cnt=0;
+ dueDays(a).forEach(function(dd){
+  var cur=new Date(n.getFullYear(),n.getMonth(),1);
+  for(var i=0;i<3;i++){
+   var dim=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate();
+   var dt=new Date(cur.getFullYear(),cur.getMonth(),Math.min(dd,dim));
+   if(dt>=n&&dt<=end)cnt++;
+   cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);
+  }
+ });
+ return a.freq==='biweekly'?cnt:Math.min(cnt,1);
+}
+/* Cuántas veces toca un pago próximo en los próximos `days` días. */
+function billCountInWindow(b,days){
+ if(billStopped(b))return 0;
+ var n=new Date();n.setHours(0,0,0,0);
+ var end=new Date(n);end.setDate(end.getDate()+days);
+ var endStr=b.endKind==='date'?b.endDate:'';
+ var left=b.endKind==='count'?Math.max(0,(b.endCount||0)-(b.done||0)):Infinity;
+ var dt=new Date(b.next+'T00:00:00'),cnt=0;
+ if(b.freq==='monthly'){
+  var day=+b.day||dt.getDate();
+  var cur=new Date(dt.getFullYear(),dt.getMonth(),1);
+  while(cur<=end&&cnt<left){
+   var dim=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate();
+   var od=new Date(cur.getFullYear(),cur.getMonth(),Math.min(day,dim));
+   if(od>=dt&&od>=n&&od<=end&&(!endStr||fmt(od)<=endStr))cnt++;
+   cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);
+  }
+  return cnt;
+ }
+ var st=billStepDays(b);
+ if(!st)return (dt<=end&&(!endStr||fmt(dt)<=endStr))?1:0;
+ while(dt<n)dt=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+st);
+ while(dt<=end&&cnt<left&&(!endStr||fmt(dt)<=endStr)){cnt++;dt=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+st)}
+ return cnt;
+}
+/* Desglose del "Puedes gastar": dinero disponible menos lo que vence en los próximos 30 días. */
+function freeParts(){
+ var avail=0;
+ S.accounts.forEach(function(a){if(a.type!=='credit')avail+=balance(a)});
+ var cards=0;
+ S.accounts.forEach(function(a){
+  if(a.type!=='credit')return;
+  var m=msiMonth(a);
+  if(m>0){
+   var cnt=cardDueCountInWindow(a,30);
+   if(!cnt&&!dueDays(a).length)cnt=1;
+   cards+=m*cnt;
+  }
+ });
+ var bills=0;
+ BL().forEach(function(b){bills+=(+b.amt||0)*billCountInWindow(b,30)});
+ return {avail:Math.round(avail*100)/100,cards:Math.round(cards*100)/100,bills:Math.round(bills*100)/100,free:Math.round((avail-cards-bills)*100)/100};
+}
+function freeMoney(){return freeParts().free}
+/* Modal con la explicación y el desglose del "Puedes gastar". */
+function openFreeDetail(){
+ var fp=freeParts();
+ var h='<h2 style="margin-top:0">¿Cómo se calcula?</h2>';
+ h+='<div class="m">Es tu dinero disponible (efectivo y débito) menos lo que tienes que pagar en los próximos 30 días: las mensualidades de tus tarjetas y tus pagos próximos.</div>';
+ h+='<div style="margin-top:14px"><div class="row"><span>Dinero disponible</span><b>'+money(fp.avail)+'</b></div>';
+ var cardRows=[];
+ S.accounts.forEach(function(a){
+  if(a.type!=='credit')return;
+  var m=msiMonth(a);
+  if(!(m>0))return;
+  var cnt=cardDueCountInWindow(a,30);
+  if(!cnt&&!dueDays(a).length)cnt=1;
+  if(!cnt)return;
+  var bwq=a.freq==='biweekly';
+  var nd=nextDueCard(a);
+  var when=nd?dueLabel(nd.days):'';
+  var amt=Math.round(m*cnt*100)/100;
+  cardRows.push('<div class="row"><div><div>'+esc(a.name)+'</div><div class="m">'+(bwq?(cnt+' quincena'+(cnt>1?'s':'')+' de '+money(m)):(when||'mensualidad'))+'</div></div><b>'+money(amt)+'</b></div>');
+ });
+ h+='<div class="row" style="margin-top:10px"><b>Tarjetas (próximos 30 días)</b><b>'+money(-fp.cards)+'</b></div>';
+ h+=cardRows.length?cardRows.join(''):'<div class="m">Sin mensualidades en los próximos 30 días.</div>';
+ var billRows=[];
+ BL().forEach(function(b){
+  var cnt=billCountInWindow(b,30);
+  if(!cnt)return;
+  var amt=Math.round((+b.amt||0)*cnt*100)/100;
+  billRows.push('<div class="row"><div><div>'+esc(b.name)+'</div><div class="m">'+(cnt>1?(cnt+' pagos de '+money(b.amt||0)):(billLabel(daysTo(b.next))+' · '+b.next))+'</div></div><b>'+money(amt)+'</b></div>');
+ });
+ h+='<div class="row" style="margin-top:10px"><b>Pagos próximos (próximos 30 días)</b><b>'+money(-fp.bills)+'</b></div>';
+ h+=billRows.length?billRows.join(''):'<div class="m">Sin pagos próximos en los próximos 30 días.</div>';
+ h+='<div class="row" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><b>Puedes gastar</b><b>'+money(fp.free)+'</b></div>';
+ h+='<div style="margin-top:16px"><button class="btn" id="fd_close">Cerrar</button></div>';
+ open(h);
+ $('fd_close').onclick=close;
+}
 function home(){
  if(!S.accounts.length)return '<h1>Mis finanzas</h1><div class="empty"><p>Empieza agregando tu efectivo o una tarjeta.</p><button class="btn" data-act="newacc">Agregar cuenta</button></div>';
  var avail=0,debt=0;S.accounts.forEach(function(a){var b=balance(a);if(a.type==='credit')debt+=Math.max(0,-b)-Math.min(0,-b)*0;else avail+=b});
  var m=monthKeyOf(new Date()),inc=0,exp=0;
  S.tx.forEach(function(t){if(t.date.slice(0,7)===m){if(t.type==='income')inc+=t.amt;if(t.type==='expense')exp+=t.amt}});
- var free=freeMoney(),h='<h1>Dinero disponible</h1><div class="total"><div class="n"><span class="anum" data-k="avail" data-v="'+avail+'">'+money(avail)+'</span></div><div class="s">Deuda en tarjetas: <span class="anum" data-k="debt" data-v="'+debt+'">'+money(debt)+'</span></div><div class="row" style="margin-top:14px"><div><div class="s">Ingresos del mes</div><b><span class="anum" data-k="minc" data-v="'+inc+'">'+money(inc)+'</span></b></div><div style="text-align:right"><div class="s">Gastos del mes</div><b><span class="anum" data-k="mexp" data-v="'+exp+'">'+money(exp)+'</span></b></div></div><div class="s" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">Puedes gastar: <b><span class="anum" data-k="free" data-v="'+free+'">'+money(free)+'</span></b></div></div>';
+ var free=freeMoney(),h='<h1>Dinero disponible</h1><div class="total"><div class="n"><span class="anum" data-k="avail" data-v="'+avail+'">'+money(avail)+'</span></div><div class="s">Deuda en tarjetas: <span class="anum" data-k="debt" data-v="'+debt+'">'+money(debt)+'</span></div><div class="row" style="margin-top:14px"><div><div class="s">Ingresos del mes</div><b><span class="anum" data-k="minc" data-v="'+inc+'">'+money(inc)+'</span></b></div><div style="text-align:right"><div class="s">Gastos del mes</div><b><span class="anum" data-k="mexp" data-v="'+exp+'">'+money(exp)+'</span></b></div></div><div class="s" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);cursor:pointer" data-act="freedet">Puedes gastar: <b><span class="anum" data-k="free" data-v="'+free+'">'+money(free)+'</span></b> <span style="opacity:.55">›</span></div></div>';
  h+=presetsHtml();h+=billsHtml();h+=chartsHtml();
  var al=S.accounts.filter(function(a){return a.type==='credit'&&a.dueDay&&balance(a)<0}).map(function(a){return {a:a,d:nextDueCard(a)}}).sort(function(x,y){return x.d.days-y.d.days});
  if(al.length){h+='<h2>Pagos de tarjeta</h2>';al.forEach(function(o){var mm=msiMonth(o.a);h+='<div class="item alert '+(o.d.days<=3?'urg':'')+'"><div class="row"><div><div class="t">'+esc(o.a.name)+'</div><div class="m">'+dueLabel(o.d.days)+' · día '+dueDays(o.a).join(' y ')+(o.a.freq==='biweekly'?' (quincenal)':'')+(mm>0?(o.a.freq==='biweekly'?' · MSI por quincena: ':' · MSI del mes: ')+money(mm):'')+'</div></div><div style="text-align:right"><b class="neg">'+money(-balance(o.a))+'</b><br><button type="button" class="mini" data-act="pay" data-id="'+o.a.id+'">Pagar tarjeta</button></div></div></div>'})}
@@ -2195,7 +2290,8 @@ document.addEventListener('click',function(e){
  else if(act==='chartview'){var k=el.getAttribute('data-k');if(!k)return;var st=settingsDef();st.chartView=k;save();setTimeout(render,140)/* El render espera un instante para que se vea el efecto de presión del botón (si se renderiza de inmediato, el botón se destruye antes de que la animación se note) */}
  else if(act==='chartperiod'){var k=el.getAttribute('data-k');if(!k)return;var st=settingsDef();st.chartPeriod=k;save();setTimeout(render,140)}
  else if(act==='export')backupForm()
- else if(act==='import')restoreForm();
+ else if(act==='import')restoreForm()
+ else if(act==='freedet')openFreeDetail();
 });
 /* Selector de cuenta propio: clic en el botón abre la capa con la lista;
    clic en una fila elige la cuenta, actualiza el oculto y el botón, cierra
