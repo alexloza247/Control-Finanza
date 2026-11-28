@@ -22,7 +22,11 @@ import org.json.JSONObject;
 
 /**
  * Escucha las notificaciones de bancos y Google Wallet para detectar
- * gastos, ingresos y transferencias (como la app Evoro).
+ * gastos, ingresos y transferencias (como la app Evoro). Solo se procesan
+ * apps bancarias/de pago vigiladas (todos los bancos de México conocidos
+ * y fintechs: Nu, Revolut, Ualá, Klar, Stori, DiDi, Mercado Pago, PayPal,
+ * Google Wallet, Nayax, etc.); ninguna otra app (tiendas, promos, redes)
+ * se lee jamás.
  *
  * Solo procesa algo si el usuario concedió el permiso de acceso a
  * notificaciones en Ajustes del sistema Y activó el interruptor en la app
@@ -79,22 +83,16 @@ public class ExpenseListenerService extends NotificationListenerService {
             String pkgLower = pkg.toLowerCase(Locale.ROOT);
             String labelLower = label.toLowerCase(Locale.ROOT);
 
-            boolean watched =
-                pkgLower.contains("revolut")
-                    || pkgLower.contains("wallet")
-                    || pkgLower.contains("nayax")
-                    || pkgLower.contains(".nu.")
-                    || pkgLower.endsWith(".nu")
-                    || labelLower.equals("nu")
-                    || labelLower.contains("revolut")
-                    || labelLower.contains("nayax");
+            // Solo alertas de apps bancarias/de pago vigiladas (todos los
+            // bancos de México y fintechs conocidos): ninguna otra app
+            // (tiendas, promos, redes sociales) se procesa jamás.
+            if (!isWatchedApp(pkgLower, labelLower)) {
+                return;
+            }
 
             Parsed p = parse(all, title, pkgLower, labelLower);
             if (p == null) {
                 return;
-            }
-            if (!watched && !p.strong) {
-                return; // app desconocida: solo pasamos patrones fuertes
             }
 
             long now = System.currentTimeMillis();
@@ -399,27 +397,7 @@ public class ExpenseListenerService extends NotificationListenerService {
         }
 
         // Cuenta origen/destino por app emisora y texto.
-        String hint = "";
-        if (pkgLower.contains("revolut") || labelLower.contains("revolut")) {
-            hint = "Revolut";
-        } else if (pkgLower.contains("wallet") || labelLower.contains("wallet") || labelLower.contains("cartera")) {
-            if (low.contains("revolut")) {
-                hint = "Revolut";
-            } else if (low.contains("cuenta nu") || low.contains(" nu ") || low.contains("tarjeta nu")) {
-                hint = "Nu";
-            }
-        } else if (pkgLower.contains("nayax") || labelLower.contains("nayax")) {
-            hint = "Nayax";
-        } else if (pkgLower.contains(".nu.") || pkgLower.endsWith(".nu") || labelLower.equals("nu")) {
-            hint = "Nu";
-        }
-        if (hint.isEmpty()) {
-            if (low.contains("cuenta nu") || low.contains("tarjeta nu")) {
-                hint = "Nu";
-            } else if (low.contains("revolut")) {
-                hint = "Revolut";
-            }
-        }
+        String hint = bankHint(pkgLower, labelLower, low);
         p.accountHint = hint;
         if ("transfer_out".equals(p.kind)) {
             p.fromHint = hint;
@@ -461,6 +439,128 @@ public class ExpenseListenerService extends NotificationListenerService {
             || low.contains("hot sale") || low.contains("buen fin")
             || low.contains("cyber monday") || low.contains("cybermonday")
             || low.contains("ahorra ");
+    }
+
+    /**
+     * Bancos de México y apps de pago vigiladas: token que aparece en el
+     * paquete o en la etiqueta de la app → nombre de la cuenta probable.
+     * Tokens cortos y ambiguos (stori, albo, kubo, nu) se manejan aparte
+     * en isWatchedApp/bankHint para no chocar con "historial", "balboa", etc.
+     */
+    private static final String[][] BANK_APPS = {
+        {"revolut", "Revolut"},
+        {"nayax", "Nayax"},
+        {"uala", "Ualá"},
+        {"ualá", "Ualá"},
+        {"bbva", "BBVA"},
+        {"banorte", "Banorte"},
+        {"santander", "Santander"},
+        {"citibanamex", "Banamex"},
+        {"banamex", "Banamex"},
+        {"hsbc", "HSBC"},
+        {"scotia", "Scotiabank"},
+        {"inbursa", "Inbursa"},
+        {"azteca", "Banco Azteca"},
+        {"banregio", "Banregio"},
+        {"mifel", "Mifel"},
+        {"afirme", "Afirme"},
+        {"bajio", "Bajío"},
+        {"bajío", "Bajío"},
+        {"mercadopago", "Mercado Pago"},
+        {"mercado pago", "Mercado Pago"},
+        {"paypal", "PayPal"},
+        {"klar", "Klar"},
+        {"cuenca", "Cuenca"},
+        {"bankaool", "Bankaool"},
+        {"heybanco", "Hey Banco"},
+        {"hey banco", "Hey Banco"},
+        {"bancoppel", "BanCoppel"},
+        {"coppel", "BanCoppel"},
+        {"invex", "Invex"},
+        {"multiva", "Multiva"},
+        {"actinver", "Actinver"},
+        {"fondeadora", "Fondeadora"},
+        {"toka", "Toka"},
+        {"didi", "DiDi"},
+        {"compartamos", "Compartamos"},
+        {"bienestar", "Bienestar"},
+        {"aplazo", "Aplazo"}
+    };
+
+    /** ¿La notificación viene de un banco/app de pago vigilado? */
+    private static boolean isWatchedApp(String pkgLower, String labelLower) {
+        // Nu: paquete com.nu.* o etiqueta exacta "Nu".
+        if (pkgLower.contains(".nu.") || pkgLower.endsWith(".nu") || labelLower.equals("nu")) {
+            return true;
+        }
+        // Solo Google Wallet (no otras carteras cripto): paquete de Google
+        // con wallet, o etiqueta "Google Wallet"/"Cartera".
+        if ((pkgLower.contains("google") && pkgLower.contains("wallet"))
+            || labelLower.contains("google wallet") || labelLower.contains("cartera")) {
+            return true;
+        }
+        // Tokens cortos con cuidado: "stori" choca con "historial",
+        // "albo" con "balboa", "kubo" con "kubota".
+        if (labelLower.equals("stori") || labelLower.startsWith("stori ")) {
+            return true;
+        }
+        if (pkgLower.contains(".albo.") || pkgLower.endsWith(".albo") || labelLower.startsWith("albo")) {
+            return true;
+        }
+        if (pkgLower.contains(".kubo.") || pkgLower.endsWith(".kubo") || labelLower.equals("kubo") || labelLower.startsWith("kubo ")) {
+            return true;
+        }
+        for (String[] b : BANK_APPS) {
+            if (pkgLower.contains(b[0]) || labelLower.contains(b[0])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Nombre de la cuenta probable según la app emisora (para guardar directo). */
+    private static String bankHint(String pkgLower, String labelLower, String low) {
+        // Google Wallet: la cuenta sale del texto ("con Revolut Mastercard", "cuenta Nu").
+        if (pkgLower.contains("wallet") || labelLower.contains("wallet") || labelLower.contains("cartera")) {
+            if (low.contains("revolut")) return "Revolut";
+            if (low.contains("cuenta nu") || low.contains(" nu ") || low.contains("tarjeta nu")) return "Nu";
+            if (low.contains("ualá") || low.contains("uala")) return "Ualá";
+            if (low.contains("bbva")) return "BBVA";
+            if (low.contains("banorte")) return "Banorte";
+            if (low.contains("santander")) return "Santander";
+            if (low.contains("banamex") || low.contains("citibanamex")) return "Banamex";
+            if (low.contains("hsbc")) return "HSBC";
+            if (low.contains("scotia")) return "Scotiabank";
+            if (low.contains("inbursa")) return "Inbursa";
+            if (low.contains("azteca")) return "Banco Azteca";
+            if (low.contains("banregio")) return "Banregio";
+            if (low.contains("klar")) return "Klar";
+            if (low.contains("mercado pago")) return "Mercado Pago";
+            if (low.contains("paypal")) return "PayPal";
+            return "";
+        }
+        if (pkgLower.contains(".nu.") || pkgLower.endsWith(".nu") || labelLower.equals("nu")) {
+            return "Nu";
+        }
+        if (labelLower.equals("stori") || labelLower.startsWith("stori ")) {
+            return "Stori";
+        }
+        if (pkgLower.contains(".albo.") || pkgLower.endsWith(".albo") || labelLower.startsWith("albo")) {
+            return "Albo";
+        }
+        if (labelLower.equals("kubo") || labelLower.startsWith("kubo ")) {
+            return "Kubo";
+        }
+        for (String[] b : BANK_APPS) {
+            if (pkgLower.contains(b[0]) || labelLower.contains(b[0])) {
+                return b[1];
+            }
+        }
+        // Último recurso: el texto menciona un banco conocido.
+        if (low.contains("cuenta nu") || low.contains("tarjeta nu")) return "Nu";
+        if (low.contains("revolut")) return "Revolut";
+        if (low.contains("ualá") || low.contains("uala")) return "Ualá";
+        return "";
     }
 
     private static String titleCase(String s) {
