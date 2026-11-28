@@ -2000,22 +2000,39 @@ function detectRowHtml(d){
  if(hint)sub+=' · '+esc(hint);
  return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="t" style="font-size:15px">'+esc(sub)+'</div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" type="button" data-dp-save="'+esc(d.id)+'" style="flex:1;min-width:0">Guardar</button><button class="btn ghost" type="button" data-dp-review="'+esc(d.id)+'" style="flex:1;min-width:0">Revisar</button><button class="btn ghost" type="button" data-dp-del="'+esc(d.id)+'" style="flex:none;width:auto;padding:10px 12px">✕</button></div></div>';
 }
-function openDetectPending(){
- var arr=detectPendingCache||[];
- open('<h2 style="margin-top:0">Por revisar</h2><div class="m">Detecciones de tus bancos que aún no registras. Guardar las registra directo cuando la cuenta es clara; Revisar abre el formulario prellenado.</div>'+(arr.length?arr.map(detectRowHtml).join(''):'<div class="m" style="margin-top:10px">No hay detecciones pendientes.</div>')+'<div style="margin-top:16px"><button class="btn ghost" id="dp_close" type="button">Cerrar</button></div>');
- var c=$('dp_close');if(c)c.onclick=close;
- var btns=document.querySelectorAll('[data-dp-save],[data-dp-review],[data-dp-del]');
- for(var i=0;i<btns.length;i++){(function(b){
-  b.onclick=function(){
-   var id=b.getAttribute('data-dp-save')||b.getAttribute('data-dp-review')||b.getAttribute('data-dp-del');
-   var d=null;for(var j=0;j<detectPendingCache.length;j++)if(detectPendingCache[j].id===id)d=detectPendingCache[j];
-   if(!d)return;
-   if(b.hasAttribute('data-dp-del')){resolveDetectionNative(id,'dismissed');detectPendingCache=detectPendingCache.filter(function(x){return x.id!==id});openDetectPending();say('Detección descartada');return}
-   if(b.hasAttribute('data-dp-review')){close();openDetectionForm(d,true);return}
-   if(canSaveDetectionDirect(d)){saveDetectionDirect(d);detectPendingCache=detectPendingCache.filter(function(x){return x.id!==id});close();tab='tx';render();say('Detección guardada · '+money(+d.amount||0))}
-   else{close();openDetectionForm(d,true)}
-  };
- })(btns[i])}
+function openDetectPending(skipRefresh){
+ var renderList=function(){
+  var arr=detectPendingCache||[];
+  open('<h2 style="margin-top:0">Por revisar</h2><div class="m">Detecciones de tus bancos que aún no registras. Guardar las registra directo cuando la cuenta es clara; Revisar abre el formulario prellenado.</div>'+(arr.length?arr.map(detectRowHtml).join(''):'<div class="m" style="margin-top:10px">No hay detecciones pendientes.</div>')+'<div style="margin-top:16px"><button class="btn ghost" id="dp_close" type="button">Cerrar</button></div>');
+  var c=$('dp_close');if(c)c.onclick=close;
+  var btns=document.querySelectorAll('[data-dp-save],[data-dp-review],[data-dp-del]');
+  for(var i=0;i<btns.length;i++){(function(b){
+   b.onclick=function(){
+    var id=b.getAttribute('data-dp-save')||b.getAttribute('data-dp-review')||b.getAttribute('data-dp-del');
+    var d=null;for(var j=0;j<detectPendingCache.length;j++)if(detectPendingCache[j].id===id)d=detectPendingCache[j];
+    if(!d)return;
+    if(b.hasAttribute('data-dp-del')){resolveDetectionNative(id,'dismissed');detectPendingCache=detectPendingCache.filter(function(x){return x.id!==id});openDetectPending(true);say('Detección descartada');return}
+    if(b.hasAttribute('data-dp-review')){openDetectionForm(d,true);return}
+    if(canSaveDetectionDirect(d)){saveDetectionDirect(d);detectPendingCache=detectPendingCache.filter(function(x){return x.id!==id});close();tab='tx';render();say('Detección guardada · '+money(+d.amount||0))}
+    else{openDetectionForm(d,true)}
+   };
+  })(btns[i])}
+ };
+ var updCount=function(){var b2=$('tx_detect_pending');if(b2)b2.textContent='Por revisar'+(detectPendingCache.length?' ('+detectPendingCache.length+')':'')};
+ if(skipRefresh||!hasCapNotifDetect()||!detectOn()){renderList();updCount();return}
+ var done=false;
+ var finish=function(){if(done)return;done=true;renderList();updCount()};
+ try{
+  var p=detectPlugin().getPendingDetections();
+  if(p&&p.then){p.then(function(res){
+   try{var list=JSON.parse((res&&res.detectionsJson)||'[]');detectPendingCache=list.filter(function(x){return x&&x.status==='pending'});}catch(e){}
+   finish();
+  }).catch(finish);
+  setTimeout(finish,1500);
+  return;
+  }
+ }catch(e){}
+ finish();
 }
 function detectSettingsHtml(){
  var on=detectOn(),status='';
