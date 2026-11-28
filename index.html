@@ -1125,10 +1125,32 @@ function openFreeDetail(){
  var fp=freeParts();
  var h='<h2 style="margin-top:0">¿Cómo se calcula?</h2>';
  h+='<div class="m">Es tu dinero disponible (efectivo y débito) menos lo que tienes que pagar en los próximos 30 días: las mensualidades de tus tarjetas y tus pagos próximos.</div>';
- h+='<div style="margin-top:16px">';
- h+='<div class="row"><span>Dinero disponible</span><b>'+money(fp.avail)+'</b></div>';
- h+='<div class="row" style="margin-top:10px"><span>Tarjetas (próximos 30 días)</span><b>'+money(-fp.cards)+'</b></div>';
- h+='<div class="row" style="margin-top:10px"><span>Pagos próximos (próximos 30 días)</span><b>'+money(-fp.bills)+'</b></div>';
+ h+='<div style="margin-top:16px"><div class="row"><span>Dinero disponible</span><b>'+money(fp.avail)+'</b></div>';
+ var cardItems=[];
+ S.accounts.forEach(function(a){
+  if(a.type!=='credit')return;
+  var m=msiMonth(a);
+  if(!(m>0))return;
+  var cnt=cardDueCountInWindow(a,30);
+  if(!cnt&&!dueDays(a).length)cnt=1;
+  if(!cnt)return;
+  var nd=nextDueCard(a);
+  var amt=Math.round(m*cnt*100)/100;
+  cardItems.push({days:nd?nd.days:999,name:esc(a.name),sub:nd?dueLabel(nd.days):'mensualidad',amt:amt});
+ });
+ cardItems.sort(function(x,y){return x.days-y.days});
+ h+='<div class="row" style="margin-top:14px"><b>Tarjetas (próximos 30 días)</b><b>'+money(-fp.cards)+'</b></div>';
+ h+=cardItems.length?cardItems.map(function(c){return '<div class="row" style="padding:7px 0;align-items:flex-start"><div style="min-width:0"><div>'+c.name+'</div><div class="m" style="padding-left:14px">'+c.sub+'</div></div><b style="white-space:nowrap;margin-left:10px">'+money(-c.amt)+'</b></div>'}).join(''):'<div class="m" style="padding:7px 0">Sin mensualidades en los próximos 30 días.</div>';
+ var billItems=[];
+ BL().forEach(function(b){
+  var cnt=billCountInWindow(b,30);
+  if(!cnt)return;
+  var amt=Math.round((+b.amt||0)*cnt*100)/100;
+  billItems.push({days:daysTo(b.next),name:esc(b.name),sub:cnt>1?(cnt+' pagos de '+money(b.amt||0)):billLabel(daysTo(b.next)),amt:amt});
+ });
+ billItems.sort(function(x,y){return x.days-y.days});
+ h+='<div class="row" style="margin-top:14px"><b>Pagos próximos (próximos 30 días)</b><b>'+money(-fp.bills)+'</b></div>';
+ h+=billItems.length?billItems.map(function(c){return '<div class="row" style="padding:7px 0;align-items:flex-start"><div style="min-width:0"><div>'+c.name+'</div><div class="m" style="padding-left:14px">'+c.sub+'</div></div><b style="white-space:nowrap;margin-left:10px">'+money(-c.amt)+'</b></div>'}).join(''):'<div class="m" style="padding:7px 0">Sin pagos próximos en los próximos 30 días.</div>';
  h+='<div class="row" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><b>Puedes gastar</b><b>'+money(fp.free)+'</b></div>';
  h+='<div style="margin-top:16px"><button class="btn" id="fd_close">Cerrar</button></div>';
  open(h);
