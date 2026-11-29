@@ -26,6 +26,7 @@ o la declaración de <queries>, no duplica nada.
 Uso: python3 widget/scripts/install-widget.py  (desde la raiz del repo)
 """
 import os
+import re
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -142,25 +143,32 @@ def patch_manifest(path):
 def patch_gradle(repo):
     # El rename de paquete del workflow (sed sobre android/app/src) NO toca
     # android/app/build.gradle, donde cap add dejó namespace y applicationId
-    # con el appId original (com.alejandro.controlfinanzas). Sin esto, R se
-    # genera en el paquete viejo y los imports renombrados
-    # (com.alejandroloza.controlfinanzas.R) no resuelven: el build falla con
-    # "symbol: class R, location: package com.alejandroloza.controlfinanzas".
+    # con el appId original (com.alejandro.controlfinanzas). R se genera en
+    # el paquete del namespace, así que si no se renombra, los imports
+    # renombrados (com.alejandroloza.controlfinanzas.R) no resuelven y el
+    # build falla con "symbol: class R".
+    # OJO: solo se renombra el namespace, NO el applicationId. El
+    # applicationId es la identidad de instalación: si cambia, el APK nuevo
+    # se instala como OTRA app (no actualiza en el lugar) y se pierden los
+    # datos locales. Con el namespace solo, R coincide con los imports y el
+    # paquete de instalación se mantiene para actualizar en el lugar.
     gradle_path = os.path.join(repo, "android", "app", "build.gradle")
     if not os.path.exists(gradle_path):
         print("Sin build.gradle, se omite el rename de namespace")
         return
     with open(gradle_path, encoding="utf-8") as f:
         content = f.read()
-    new_content = content.replace(
-        "com.alejandro.controlfinanzas", "com.alejandroloza.controlfinanzas"
+    new_content = re.sub(
+        r'(namespace\s*=?\s*")com\.alejandro\.controlfinanzas(")',
+        r"\1com.alejandroloza.controlfinanzas\2",
+        content,
     )
     if new_content != content:
         with open(gradle_path, "w", encoding="utf-8") as f:
             f.write(new_content)
-        print("build.gradle: namespace/applicationId renombrados a com.alejandroloza.controlfinanzas")
+        print("build.gradle: namespace renombrado a com.alejandroloza.controlfinanzas (applicationId sin cambios)")
     else:
-        print("build.gradle ya tenia el paquete renombrado: sin cambios")
+        print("build.gradle: namespace ya renombrado o no encontrado, sin cambios")
 
 
 def main():
