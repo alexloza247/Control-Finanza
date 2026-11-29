@@ -139,6 +139,30 @@ def patch_manifest(path):
         print("AndroidManifest.xml ya tenia el widget: sin cambios")
 
 
+def patch_gradle(repo):
+    # El rename de paquete del workflow (sed sobre android/app/src) NO toca
+    # android/app/build.gradle, donde cap add dejó namespace y applicationId
+    # con el appId original (com.alejandro.controlfinanzas). Sin esto, R se
+    # genera en el paquete viejo y los imports renombrados
+    # (com.alejandroloza.controlfinanzas.R) no resuelven: el build falla con
+    # "symbol: class R, location: package com.alejandroloza.controlfinanzas".
+    gradle_path = os.path.join(repo, "android", "app", "build.gradle")
+    if not os.path.exists(gradle_path):
+        print("Sin build.gradle, se omite el rename de namespace")
+        return
+    with open(gradle_path, encoding="utf-8") as f:
+        content = f.read()
+    new_content = content.replace(
+        "com.alejandro.controlfinanzas", "com.alejandroloza.controlfinanzas"
+    )
+    if new_content != content:
+        with open(gradle_path, "w", encoding="utf-8") as f:
+            f.write(new_content)
+        print("build.gradle: namespace/applicationId renombrados a com.alejandroloza.controlfinanzas")
+    else:
+        print("build.gradle ya tenia el paquete renombrado: sin cambios")
+
+
 def main():
     repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     src_main = os.path.join(repo, "widget", "android", "src", "main")
@@ -154,6 +178,7 @@ def main():
     copy_tree(os.path.join(src_main, "res"), os.path.join(dst_main, "res"))
     print("Archivos del widget copiados a " + dst_main)
     patch_manifest(os.path.join(dst_main, "AndroidManifest.xml"))
+    patch_gradle(repo)
 
 
 if __name__ == "__main__":
