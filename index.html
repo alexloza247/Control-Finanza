@@ -142,7 +142,7 @@ input,select{width:100%;font:inherit;padding:11px;border-radius:10px;border:1px 
 .chips.field-missing{border-color:transparent;box-shadow:none;outline:2px solid var(--r);outline-offset:3px;border-radius:10px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 30%;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;transition:transform .12s ease,opacity .12s ease,background-color .2s ease,color .2s ease,border-color .2s ease}
 .seg button.on{background:var(--ink);color:var(--bg)}
-.segicons{flex-wrap:nowrap;gap:6px}.segicons button{flex:1 1 auto;min-width:0;padding:10px 4px;display:flex;align-items:center;justify-content:center;gap:5px}.segicons button svg{width:20px;height:20px;flex:none}.segicons button span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.segicons{flex-wrap:nowrap;gap:6px}.segicons button{flex:1 1 auto;min-width:0;padding:10px 4px;display:flex;align-items:center;justify-content:center;gap:5px}.segicons button svg{width:20px;height:20px;flex:none}.segicons button span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:lblIn .25s ease-out}
 #tx_f{flex-wrap:nowrap}
 #tx_f button{flex:1 1 auto;min-width:0;font-size:12px;padding:10px 4px}
 input[type=range]{accent-color:var(--primary)}
@@ -156,7 +156,7 @@ input[type=range]{accent-color:var(--primary)}
 .chip{font:inherit;font-weight:600;padding:10px 14px;border-radius:20px;border:1px solid var(--line);background:var(--surf);color:var(--ink)}
 .chip.ed{border-style:dashed}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}.cal.cal-in-r{animation:slideFromR .25s ease-out}.cal.cal-in-l{animation:slideFromL .25s ease-out}
 .cal>b{font-size:12px;color:var(--mute2);text-align:center;font-weight:600}
 .cd{aspect-ratio:1;border-radius:10px;background:var(--surf);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;gap:3px;cursor:pointer}
 .cd.today{box-shadow:inset 0 0 0 2px var(--g)}
@@ -216,11 +216,12 @@ a.lnk{color:var(--g);font-weight:600;background:none;border:0;font:inherit;paddi
    con un desvanecido suave en vez de reemplazarse de golpe (animCharts()
    se encarga de dibujar la dona y de hacer crecer las barras). */
 @keyframes chartIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes lblIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
 .chart-body{animation:chartIn .3s ease-out}
 button,.cd{transition:transform .12s ease,opacity .12s ease}
 button:active,.cd:active{transform:scale(.96);opacity:.85}
 *{-webkit-tap-highlight-color:transparent}
-@media (prefers-reduced-motion:reduce){#app.tab-enter .item,#app.tab-enter .total,#app .view.slide-l,#app .view.slide-r,.sheet .box,.calcsheet .box,.photosheet .box,.sheet.closing,.calcsheet.closing,.photosheet.closing,.sheet.closing .box,.calcsheet.closing .box,.photosheet.closing .box,.accsheet .box,.accsheet.closing,.accsheet.closing .box,.toast,.chart-body{animation:none}button,.cd,.seg button{transition:none}}
+@media (prefers-reduced-motion:reduce){#app.tab-enter .item,#app.tab-enter .total,#app .view.slide-l,#app .view.slide-r,.sheet .box,.calcsheet .box,.photosheet .box,.sheet.closing,.calcsheet.closing,.photosheet.closing,.sheet.closing .box,.calcsheet.closing .box,.photosheet.closing .box,.accsheet .box,.accsheet.closing,.accsheet.closing .box,.toast,.chart-body,.segicons button span,.cal.cal-in-r,.cal.cal-in-l{animation:none}button,.cd,.seg button{transition:none}}
 </style>
 <style>
 /* Leaflet 1.9.4 (incrustado para que el mapa funcione sin conexión) */
@@ -969,7 +970,7 @@ function specColorAt(fx,fy){fx=Math.max(0,Math.min(1,fx));fy=Math.max(0,Math.min
 function specPosForHex(hex){var n=normalizeHex(hex);if(!n)return null;var r=parseInt(n.substr(1,2),16)/255,g=parseInt(n.substr(3,2),16)/255,b=parseInt(n.substr(5,2),16)/255,v=Math.max(r,g,b),m=Math.min(r,g,b),ch=v-m,hue=0;if(ch>0){if(v===r)hue=60*(((g-b)/ch)%6);else if(v===g)hue=60*((b-r)/ch+2);else hue=60*((r-g)/ch+4);if(hue<0)hue+=360}return{x:hue/360,y:m>0?(1-m)*0.5:1-v/2}}
 function accColor(a){return (a&&a.color)?a.color:null}
 // credit: balance is negative when owing
-var TORD={cash:0,debit:1,credit:2},TYORD={income:0,expense:1,transfer:2},EVO={due:0,bill:1,cut:2};
+var TORD={cash:0,debit:1,credit:2},TYORD={income:0,expense:1,transfer:2},EVO={cut:0,due:1,bill:2};
 function sortedAccs(){return S.accounts.slice().sort(function(a,b){return (TORD[a.type]-TORD[b.type])||a.name.localeCompare(b.name,'es')})}
 function cmpType(a,b){return (TYORD[a.type]-TYORD[b.type])||String(a.note||a.cat||'').localeCompare(String(b.note||b.cat||''),'es')}
 function cmpEv(x,y){var nx=x.k==='bill'?x.b.name:x.a.name,ny=y.k==='bill'?y.b.name:y.a.name;return (EVO[x.k]-EVO[y.k])||nx.localeCompare(ny,'es')}
@@ -1230,7 +1231,7 @@ function preForm(p){p=p||{type:'expense'};if(!S.accounts.length){say('Primero ag
    if(p.id)S.presets=L.map(function(x){return x.id===p.id?o:x});else L.push(o);save();close();render()};
   if(p.id)$('dl').onclick=function(){ask('¿Eliminar este atajo?',function(){S.presets=PR().filter(function(x){return x.id!==p.id});save();close();render();say('Atajo eliminado')})}}
  draw()}
-var calOff=0,calSel=null;
+var calOff=0,calSel=null,calAnim=0;
 function cal(){
  var n=new Date(),base=new Date(n.getFullYear(),n.getMonth()+calOff,1),y=base.getFullYear(),mo=base.getMonth(),dim=new Date(y,mo+1,0).getDate(),ev={};
  var months=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -1238,7 +1239,7 @@ function cal(){
  BL().forEach(function(b){billDatesInMonth(b,y,mo).forEach(function(d){(ev[d]=ev[d]||[]).push({k:'bill',b:b})})});
  var mvs={},pre=y+'-'+String(mo+1).padStart(2,'0')+'-';S.tx.forEach(function(t){if(t.date&&t.date.indexOf(pre)===0){var k=+t.date.slice(8,10);(mvs[k]=mvs[k]||[]).push(t)}});
  var mk=monthKeyOf(base),mie=monthIE(mk),mbal=mie.inc-mie.exp;
- var h='<div class="row"><h1>Calendario</h1><a class="lnk" data-act="caltoday">Hoy</a> &nbsp; <a class="lnk" data-act="newbillcal">+ Pago próximo</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" style="width:auto;margin:0;padding:8px 16px" data-act="calprev">‹</button><b style="font-size:18px;text-transform:capitalize">'+months[mo]+' '+y+'</b><button class="btn ghost" style="width:auto;margin:0;padding:8px 16px" data-act="calnext">›</button></div><div class="m" style="margin-top:10px">Ingresos <b class="pos"><span class="anum" data-k="calmi-'+mk+'" data-v="'+mie.inc+'">'+money(mie.inc)+'</span></b> · Gastos <b class="neg"><span class="anum" data-k="calme-'+mk+'" data-v="'+mie.exp+'">'+money(mie.exp)+'</span></b> · Balance <b class="'+(mbal<0?'neg':'pos')+'"><span class="anum" data-k="calmb-'+mk+'" data-v="'+mbal+'">'+money(mbal)+'</span></b></div><div class="cal">';
+ var h='<div class="row"><h1>Calendario</h1><a class="lnk" data-act="caltoday">Hoy</a> &nbsp; <a class="lnk" data-act="newbillcal">+ Pago próximo</a></div><div class="row" style="margin-top:10px"><button class="btn ghost" style="width:auto;margin:0;padding:8px 16px" data-act="calprev">‹</button><b style="font-size:18px;text-transform:capitalize">'+months[mo]+' '+y+'</b><button class="btn ghost" style="width:auto;margin:0;padding:8px 16px" data-act="calnext">›</button></div><div class="m" style="margin-top:10px">Ingresos <b class="pos"><span class="anum" data-k="calmi-'+mk+'" data-v="'+mie.inc+'">'+money(mie.inc)+'</span></b> · Gastos <b class="neg"><span class="anum" data-k="calme-'+mk+'" data-v="'+mie.exp+'">'+money(mie.exp)+'</span></b> · Balance <b class="'+(mbal<0?'neg':'pos')+'"><span class="anum" data-k="calmb-'+mk+'" data-v="'+mbal+'">'+money(mbal)+'</span></b></div><div class="cal'+(calAnim===1?' cal-in-r':calAnim===-1?' cal-in-l':'')+'">';
  ['D','L','M','M','J','V','S'].forEach(function(l){h+='<b>'+l+'</b>'});
  for(var i=0;i<base.getDay();i++)h+='<div class="cd blank"></div>';
  for(var d=1;d<=dim;d++){var es=ev[d]||[],isT=calOff===0&&d===n.getDate();
@@ -1251,7 +1252,7 @@ function cal(){
   else h+='<div class="item"><div class="t">'+esc(a.name)+' · fecha de corte</div><div class="m">'+d+' de '+months[mo]+'</div></div>'})});
  if(calSel&&mvs[calSel]){var mi=0,me=0;mvs[calSel].forEach(function(t){if(t.type==='income')mi+=t.amt;if(t.type==='expense')me+=t.amt});h+='<h2>Movimientos</h2><div class="m" style="margin-bottom:8px">Ingresos <b class="pos">'+money(mi)+'</b> · Gastos <b class="neg">'+money(me)+'</b></div>'+list(mvs[calSel].slice().sort(cmpType));any=true}
  if(!any)h+='<div class="empty">'+(S.accounts.some(function(a){return a.type==='credit'})?'Sin movimientos ni fechas este día.':'Agrega una tarjeta de crédito con día de corte y de pago para verla aquí.')+'</div>';
- return h}
+ calAnim=0;return h}
 /* Orden de movimientos: fecha descendente y, dentro del mismo día, hora descendente (el más reciente arriba). Los movimientos sin hora van después de los que tienen hora ese día. */
 function cmp(a,b){if(a.date!==b.date)return a.date<b.date?1:-1;var ta=a.time||'',tb=b.time||'';if(ta!==tb)return ta<tb?1:-1;return a.id<b.id?1:-1}
 function list(arr){return arr.map(function(t){
@@ -2185,9 +2186,9 @@ document.addEventListener('click',function(e){
  else if(act==='editpre'){preEdit=!preEdit;render()}
  else if(act==='editprebtn')preForm(Object.assign({},PR().filter(function(x){return x.id===id})[0]));
  else if(act==='usepre'){usePresetById(id)}
- else if(act==='calprev'){calOff--;calSel=null;render()}
- else if(act==='calnext'){calOff++;calSel=null;render()}
- else if(act==='caltoday'){calOff=0;calSel=null;render()}
+ else if(act==='calprev'){calOff--;calSel=null;calAnim=-1;render()}
+ else if(act==='calnext'){calOff++;calSel=null;calAnim=1;render()}
+ else if(act==='caltoday'){calAnim=calOff>0?-1:calOff<0?1:0;calOff=0;calSel=null;render()}
  else if(act==='calday'){var dd=+el.getAttribute('data-d');calSel=dd===calSel?null:dd;render()}
  else if(act==='editacc')accForm(Object.assign({},acc(id)));
  else if(act==='edittx')txForm(Object.assign({},S.tx.filter(function(t){return t.id===id})[0]));
