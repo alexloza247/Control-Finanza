@@ -156,7 +156,7 @@ input[type=range]{accent-color:var(--primary)}
 .chip{font:inherit;font-weight:600;padding:10px 14px;border-radius:20px;border:1px solid var(--line);background:var(--surf);color:var(--ink)}
 .chip.ed{border-style:dashed}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}.cal.cal-in-r{animation:slideFromR .25s ease-out}.cal.cal-in-l{animation:slideFromL .25s ease-out}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}.cal.cal-in-r{animation:slideFromR .25s ease-out}.cal.cal-in-l{animation:slideFromL .25s ease-out}.calday-in{animation:fadeSlide .25s ease-out}
 .cal>b{font-size:12px;color:var(--mute2);text-align:center;font-weight:600}
 .cd{aspect-ratio:1;border-radius:10px;background:var(--surf);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;gap:3px;cursor:pointer}
 .cd.today{box-shadow:inset 0 0 0 2px var(--g)}
@@ -221,7 +221,7 @@ a.lnk{color:var(--g);font-weight:600;background:none;border:0;font:inherit;paddi
 button,.cd{transition:transform .12s ease,opacity .12s ease}
 button:active,.cd:active{transform:scale(.96);opacity:.85}
 *{-webkit-tap-highlight-color:transparent}
-@media (prefers-reduced-motion:reduce){#app.tab-enter .item,#app.tab-enter .total,#app .view.slide-l,#app .view.slide-r,.sheet .box,.calcsheet .box,.photosheet .box,.sheet.closing,.calcsheet.closing,.photosheet.closing,.sheet.closing .box,.calcsheet.closing .box,.photosheet.closing .box,.accsheet .box,.accsheet.closing,.accsheet.closing .box,.toast,.chart-body,.segicons button span,.cal.cal-in-r,.cal.cal-in-l{animation:none}button,.cd,.seg button{transition:none}}
+@media (prefers-reduced-motion:reduce){#app.tab-enter .item,#app.tab-enter .total,#app .view.slide-l,#app .view.slide-r,.sheet .box,.calcsheet .box,.photosheet .box,.sheet.closing,.calcsheet.closing,.photosheet.closing,.sheet.closing .box,.calcsheet.closing .box,.photosheet.closing .box,.accsheet .box,.accsheet.closing,.accsheet.closing .box,.toast,.chart-body,.segicons button span,.cal.cal-in-r,.cal.cal-in-l,.calday-in{animation:none}button,.cd,.seg button{transition:none}}
 </style>
 <style>
 /* Leaflet 1.9.4 (incrustado para que el mapa funcione sin conexión) */
@@ -1231,7 +1231,7 @@ function preForm(p){p=p||{type:'expense'};if(!S.accounts.length){say('Primero ag
    if(p.id)S.presets=L.map(function(x){return x.id===p.id?o:x});else L.push(o);save();close();render()};
   if(p.id)$('dl').onclick=function(){ask('¿Eliminar este atajo?',function(){S.presets=PR().filter(function(x){return x.id!==p.id});save();close();render();say('Atajo eliminado')})}}
  draw()}
-var calOff=0,calSel=null,calAnim=0;
+var calOff=0,calSel=null,calAnim=0,calDayAnim=0;
 function cal(){
  var n=new Date(),base=new Date(n.getFullYear(),n.getMonth()+calOff,1),y=base.getFullYear(),mo=base.getMonth(),dim=new Date(y,mo+1,0).getDate(),ev={};
  var months=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -1245,13 +1245,14 @@ function cal(){
  for(var d=1;d<=dim;d++){var es=ev[d]||[],isT=calOff===0&&d===n.getDate();
   h+='<div class="cd'+(isT?' today':'')+(calSel===d?' sel':'')+'" data-act="calday" data-d="'+d+'">'+d+'<span class="dots">'+es.map(function(e){return '<i class="dot'+(e.k==='cut'?' cut':e.k==='bill'?' bill':'')+'"></i>'}).join('')+(mvs[d]?'<i class="dot mv"></i>':'')+'</span></div>'}
  h+='</div><div class="m" style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px"><span style="white-space:nowrap"><i class="dot"></i> Pago límite</span><span style="white-space:nowrap"><i class="dot cut"></i> Corte</span><span style="white-space:nowrap"><i class="dot bill"></i> Pago próximo</span><span style="white-space:nowrap"><i class="dot mv"></i> Movimientos</span></div>';
- var days=calSel?[calSel]:Object.keys(ev).map(Number).sort(function(a,b){return a-b}),any=false;
+ var days=calSel?[calSel]:Object.keys(ev).map(Number).sort(function(a,b){return a-b}),any=false,detStart=h.length;
  h+='<h2>'+(calSel?calSel+' de '+months[mo]:'Este mes')+'</h2>';
  days.forEach(function(d){(ev[d]||[]).slice().sort(cmpEv).forEach(function(e){any=true;if(e.k==='bill'){h+='<div class="item"><div class="row"><div><div class="t">'+esc(e.b.name)+'</div><div class="m">'+d+' de '+months[mo]+billFreqLabel(e.b)+'</div></div><b>'+(e.b.amt?money(e.b.amt):'')+'</b></div></div>';return}var a=e.a,debt=Math.max(0,-balance(a)),msi=msiMonth(a),fut=calOff===0&&d>=n.getDate();
   if(e.k==='due'){h+='<div class="item alert'+(debt>0&&fut&&d-n.getDate()<=3?' urg':'')+'"><div class="row"><div><div class="t">'+esc(a.name)+' · pago límite</div><div class="m">'+d+' de '+months[mo]+(fut?' · '+dueLabel(d-n.getDate()):'')+(msi>0?(a.freq==='biweekly'?' · MSI por quincena: ':' · MSI del mes: ')+money(msi):'')+'</div></div><div style="text-align:right"><b class="'+(debt>0?'neg':'pos')+'">'+(debt>0?money(debt):'Al corriente')+'</b>'+(debt>0?'<br><button type="button" class="mini" data-act="pay" data-id="'+a.id+'">Pagar tarjeta</button>':'')+'</div></div></div>'}
   else h+='<div class="item"><div class="t">'+esc(a.name)+' · fecha de corte</div><div class="m">'+d+' de '+months[mo]+'</div></div>'})});
  if(calSel&&mvs[calSel]){var mi=0,me=0;mvs[calSel].forEach(function(t){if(t.type==='income')mi+=t.amt;if(t.type==='expense')me+=t.amt});h+='<h2>Movimientos</h2><div class="m" style="margin-bottom:8px">Ingresos <b class="pos">'+money(mi)+'</b> · Gastos <b class="neg">'+money(me)+'</b></div>'+list(mvs[calSel].slice().sort(cmpType));any=true}
  if(!any)h+='<div class="empty">'+(S.accounts.some(function(a){return a.type==='credit'})?'Sin movimientos ni fechas este día.':'Agrega una tarjeta de crédito con día de corte y de pago para verla aquí.')+'</div>';
+ if(calDayAnim){h=h.slice(0,detStart)+'<div class="calday-in">'+h.slice(detStart)+'</div>';calDayAnim=0}
  calAnim=0;return h}
 /* Orden de movimientos: fecha descendente y, dentro del mismo día, hora descendente (el más reciente arriba). Los movimientos sin hora van después de los que tienen hora ese día. */
 function cmp(a,b){if(a.date!==b.date)return a.date<b.date?1:-1;var ta=a.time||'',tb=b.time||'';if(ta!==tb)return ta<tb?1:-1;return a.id<b.id?1:-1}
@@ -2189,7 +2190,7 @@ document.addEventListener('click',function(e){
  else if(act==='calprev'){calOff--;calSel=null;calAnim=-1;render()}
  else if(act==='calnext'){calOff++;calSel=null;calAnim=1;render()}
  else if(act==='caltoday'){calAnim=calOff>0?-1:calOff<0?1:0;calOff=0;calSel=null;render()}
- else if(act==='calday'){var dd=+el.getAttribute('data-d');calSel=dd===calSel?null:dd;render()}
+ else if(act==='calday'){var dd=+el.getAttribute('data-d');calSel=dd===calSel?null:dd;calDayAnim=1;render()}
  else if(act==='editacc')accForm(Object.assign({},acc(id)));
  else if(act==='edittx')txForm(Object.assign({},S.tx.filter(function(t){return t.id===id})[0]));
  else if(act==='viewphoto')viewPhoto(id);
