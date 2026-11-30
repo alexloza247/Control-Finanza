@@ -127,7 +127,16 @@ public class GeofenceReceiver extends BroadcastReceiver {
         } else {
             b = new Notification.Builder(context);
         }
-        b.setSmallIcon(context.getApplicationInfo().icon)
+        int gicon = context.getResources().getIdentifier("ic_stat_notification", "drawable", context.getPackageName());
+        if (gicon == 0) {
+            try {
+                gicon = context.getApplicationInfo().icon;
+            } catch (Exception e) {
+                gicon = 0;
+            }
+        }
+        if (gicon == 0) gicon = android.R.drawable.ic_dialog_info;
+        b.setSmallIcon(gicon)
             .setContentTitle("Saliste de " + name)
             .setContentText("¿Quieres registrar un gasto? Toca para abrir el formulario.")
             .setAutoCancel(true)
