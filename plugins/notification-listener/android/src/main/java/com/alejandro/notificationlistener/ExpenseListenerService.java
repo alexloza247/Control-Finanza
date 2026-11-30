@@ -278,15 +278,12 @@ public class ExpenseListenerService extends NotificationListenerService {
                     launchIntent(ctx, id, "review"),
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-            int icon = ctx.getResources().getIdentifier("ic_stat_notification", "drawable", ctx.getPackageName());
-            if (icon == 0) {
-                try {
-                    icon = ctx.getApplicationInfo().icon;
-                } catch (Exception e) {
-                    icon = 0;
-                }
+            int icon;
+            try {
+                icon = ctx.getApplicationInfo().icon;
+            } catch (Exception e) {
+                icon = android.R.drawable.ic_dialog_info;
             }
-            if (icon == 0) icon = android.R.drawable.ic_dialog_info;
             NotificationCompat.Builder b =
                 new NotificationCompat.Builder(ctx, CHANNEL_ID)
                     .setSmallIcon(icon)
