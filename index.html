@@ -156,7 +156,7 @@ input[type=range]{accent-color:var(--primary)}
 .chip{font:inherit;font-weight:600;padding:10px 14px;border-radius:20px;border:1px solid var(--line);background:var(--surf);color:var(--ink)}
 .chip.ed{border-style:dashed}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}.cal.cal-in-r{animation:slideFromR .25s ease-out}.cal.cal-in-l{animation:slideFromL .25s ease-out}.calday-in{animation:fadeSlide .25s ease-out}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}.cal.cal-in-r{animation:slideFromR .25s ease-out}.cal.cal-in-l{animation:slideFromL .25s ease-out}.calday-in{animation:fadeSlide .25s ease-out}.mini.sm{padding:6px 11px;font-size:13px;margin-top:0;white-space:nowrap}.caldet .item{padding:9px 12px;margin-bottom:6px}
 .cal>b{font-size:12px;color:var(--mute2);text-align:center;font-weight:600}
 .cd{aspect-ratio:1;border-radius:10px;background:var(--surf);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;gap:3px;cursor:pointer}
 .cd.today{box-shadow:inset 0 0 0 2px var(--g)}
@@ -1248,11 +1248,11 @@ function cal(){
  var days=calSel?[calSel]:Object.keys(ev).map(Number).sort(function(a,b){return a-b}),any=false,detStart=h.length;
  h+='<h2>'+(calSel?calSel+' de '+months[mo]:'Este mes')+'</h2>';
  days.forEach(function(d){(ev[d]||[]).slice().sort(cmpEv).forEach(function(e){any=true;if(e.k==='bill'){h+='<div class="item"><div class="row"><div><div class="t">'+esc(e.b.name)+'</div><div class="m">'+d+' de '+months[mo]+billFreqLabel(e.b)+'</div></div><b>'+(e.b.amt?money(e.b.amt):'')+'</b></div></div>';return}var a=e.a,debt=Math.max(0,-balance(a)),msi=msiMonth(a),fut=calOff===0&&d>=n.getDate();
-  if(e.k==='due'){h+='<div class="item alert'+(debt>0&&fut&&d-n.getDate()<=3?' urg':'')+'"><div class="row"><div><div class="t">'+esc(a.name)+' · pago límite</div><div class="m">'+d+' de '+months[mo]+(fut?' · '+dueLabel(d-n.getDate()):'')+(msi>0?(a.freq==='biweekly'?' · MSI por quincena: ':' · MSI del mes: ')+money(msi):'')+'</div></div><div style="text-align:right"><b class="'+(debt>0?'neg':'pos')+'">'+(debt>0?money(debt):'Al corriente')+'</b>'+(debt>0?'<br><button type="button" class="mini" data-act="pay" data-id="'+a.id+'">Pagar tarjeta</button>':'')+'</div></div></div>'}
+  if(e.k==='due'){h+='<div class="item alert'+(debt>0&&fut&&d-n.getDate()<=3?' urg':'')+'"><div class="row"><div><div class="t">'+esc(a.name)+' · pago límite</div><div class="m">'+d+' de '+months[mo]+(fut?' · '+dueLabel(d-n.getDate()):'')+(msi>0?(a.freq==='biweekly'?' · MSI/quincena: ':' · MSI/mes: ')+money(msi):'')+'</div></div><div style="text-align:right"><b class="'+(debt>0?'neg':'pos')+'">'+(debt>0?money(debt):'Al corriente')+'</b>'+(debt>0?'<br><button type="button" class="mini sm" data-act="pay" data-id="'+a.id+'">Pagar tarjeta</button>':'')+'</div></div></div>'}
   else h+='<div class="item"><div class="t">'+esc(a.name)+' · fecha de corte</div><div class="m">'+d+' de '+months[mo]+'</div></div>'})});
  if(calSel&&mvs[calSel]){var mi=0,me=0;mvs[calSel].forEach(function(t){if(t.type==='income')mi+=t.amt;if(t.type==='expense')me+=t.amt});h+='<h2>Movimientos</h2><div class="m" style="margin-bottom:8px">Ingresos <b class="pos">'+money(mi)+'</b> · Gastos <b class="neg">'+money(me)+'</b></div>'+list(mvs[calSel].slice().sort(cmpType));any=true}
  if(!any)h+='<div class="empty">'+(S.accounts.some(function(a){return a.type==='credit'})?'Sin movimientos ni fechas este día.':'Agrega una tarjeta de crédito con día de corte y de pago para verla aquí.')+'</div>';
- if(calDayAnim){h=h.slice(0,detStart)+'<div class="calday-in">'+h.slice(detStart)+'</div>';calDayAnim=0}
+ h=h.slice(0,detStart)+'<div class="caldet'+(calDayAnim?' calday-in':'')+'">'+h.slice(detStart)+'</div>';calDayAnim=0;
  calAnim=0;return h}
 /* Orden de movimientos: fecha descendente y, dentro del mismo día, hora descendente (el más reciente arriba). Los movimientos sin hora van después de los que tienen hora ese día. */
 function cmp(a,b){if(a.date!==b.date)return a.date<b.date?1:-1;var ta=a.time||'',tb=b.time||'';if(ta!==tb)return ta<tb?1:-1;return a.id<b.id?1:-1}
