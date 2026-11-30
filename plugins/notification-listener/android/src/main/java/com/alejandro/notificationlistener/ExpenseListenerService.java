@@ -423,7 +423,7 @@ public class ExpenseListenerService extends NotificationListenerService {
         return Pattern.compile("\\b" + Pattern.quote(word) + "\\b").matcher(low).find();
     }
 
-    /** Notificaciones promocionales/de venta: descuentos, cupones, alertas de temporada. */
+    /** Notificaciones promocionales/de venta: descuentos, cupones, alertas de temporada y referidos. */
     private static boolean isPromo(String low) {
         return low.contains(" off")
             || low.contains("% off")
@@ -438,7 +438,19 @@ public class ExpenseListenerService extends NotificationListenerService {
             || low.contains("envío gratis") || low.contains("envio gratis")
             || low.contains("hot sale") || low.contains("buen fin")
             || low.contains("cyber monday") || low.contains("cybermonday")
-            || low.contains("ahorra ");
+            || low.contains("ahorra ")
+            // Referidos / reclutamiento (ej. Mercado Pago: "Tus contactos siguen
+            // sin Mercado Pago. Mándales tu link y recibe $100 por cada uno..."):
+            // el monto es el bono de la promo, nunca un movimiento.
+            || low.contains("recibe $")
+            || low.contains("gana $")
+            || low.contains("tu link")
+            || low.contains("por cada uno")
+            || low.contains("siguen sin")
+            || low.contains("invita")
+            || low.contains("referido")
+            || low.contains("regalamos")
+            || low.contains("descarga la app");
     }
 
     /**
