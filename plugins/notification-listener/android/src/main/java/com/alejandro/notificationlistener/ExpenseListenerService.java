@@ -386,13 +386,21 @@ public class ExpenseListenerService extends NotificationListenerService {
         if (cm.find()) {
             p.merchant = titleCase(cm.group(1).trim());
         } else if ("expense".equals(p.kind)) {
-            String t = title.trim();
-            boolean genericTitle = t.isEmpty()
-                || t.equalsIgnoreCase("Nayax")
-                || t.toLowerCase(Locale.ROOT).contains("transferencia")
-                || t.toLowerCase(Locale.ROOT).contains("recibiste");
-            if (!genericTitle) {
-                p.merchant = t;
+            // Comercio en el cuerpo: "Usaste tu Tarjeta de crédito en
+            // ALSUPER SARABIA LERDO MX" (Ualá) → "Alsuper Sarabia Lerdo".
+            p.merchant = merchantFromBody(all);
+            if (p.merchant.isEmpty()) {
+                String t = title.trim();
+                boolean genericTitle = t.isEmpty()
+                    || t.equalsIgnoreCase("Nayax")
+                    || t.toLowerCase(Locale.ROOT).contains("transferencia")
+                    || t.toLowerCase(Locale.ROOT).contains("recibiste")
+                    // Un título que solo dice el monto ("Compraste por $ 40.00")
+                    // nunca es el comercio.
+                    || MONEY.matcher(t).find();
+                if (!genericTitle) {
+                    p.merchant = t;
+                }
             }
         }
 
@@ -416,6 +424,35 @@ public class ExpenseListenerService extends NotificationListenerService {
             p.toHint = hint;
         }
         return p;
+    }
+
+    /**
+     * Comercio mencionado en el texto de la notificación, p. ej. Ualá:
+     * "Usaste tu Tarjeta de crédito en ALSUPER SARABIA LERDO MX ." →
+     * "Alsuper Sarabia Lerdo". Solo se aceptan nombres que empiecen en
+     * mayúscula tras "en" para no capturar frases como "en tu cuenta".
+     */
+    private static String merchantFromBody(String all) {
+        Matcher m =
+            Pattern.compile("(?i:\\ben)\\s+([A-ZÁÉÍÓÚÜÑ0-9][A-ZÁÉÍÓÚÜÑ0-9 .&'*-]{1,58})")
+                .matcher(all);
+        if (m.find()) {
+            String merch = m.group(1).trim().replaceAll("[\\s.]+$", "");
+            // Ualá agrega el país al final ("... LERDO MX"); no es parte del comercio.
+            merch = merch.replaceAll("(?i)\\s+MX$", "");
+            // Debe tener al menos una letra (si no, es un número suelto, no un comercio).
+            boolean hasLetter = false;
+            for (int i = 0; i < merch.length(); i++) {
+                if (Character.isLetter(merch.charAt(i))) {
+                    hasLetter = true;
+                    break;
+                }
+            }
+            if (merch.length() >= 2 && hasLetter) {
+                return titleCase(merch);
+            }
+        }
+        return "";
     }
 
     /** Palabra completa (con límites de palabra), no subcadena: "comprar" no cuenta como "compra". */
