@@ -298,6 +298,11 @@ public class ExpenseListenerService extends NotificationListenerService {
             if (contentIntent != null) {
                 contentIntent.addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                // Tocar el cuerpo de la notificación abre el formulario de la
+                // detección (como el botón Revisar); si no, la app abría sin
+                // contexto y el recordatorio de saldos se robaba el modal.
+                contentIntent.putExtra(EXTRA_ID, id);
+                contentIntent.putExtra(EXTRA_ACTION, "review");
                 b.setContentIntent(
                     PendingIntent.getActivity(
                         ctx,

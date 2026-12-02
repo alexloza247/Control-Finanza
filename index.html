@@ -2045,12 +2045,12 @@ function detectionDateTime(ts){
 }
 function detectionPreset(d){
  var dt=detectionDateTime(d.ts),kind=d.kind||'expense',amt=+d.amount||0,note=d.merchant||'';
- if(kind==='transfer'){var f=matchAccountByHint(d.fromHint),t2=matchAccountByHint(d.toHint);return {type:'transfer',amt:amt,acc:f?f.id:'',to:t2?t2.id:'',note:note,comercio:note,date:dt.date,time:dt.time,_detectId:d.id}}
- if(kind==='transfer_out'){var f2=matchAccountByHint(d.accountHint||d.fromHint);return {type:'transfer',amt:amt,acc:f2?f2.id:'',to:'',note:note,comercio:note,date:dt.date,time:dt.time,_detectId:d.id}}
- if(kind==='transfer_in'){var t3=matchAccountByHint(d.accountHint||d.toHint);return {type:'transfer',amt:amt,acc:'',to:t3?t3.id:'',note:note,comercio:note,date:dt.date,time:dt.time,_detectId:d.id}}
- if(kind==='income'){var a2=matchAccountByHint(d.accountHint);return {type:'income',amt:amt,acc:a2?a2.id:'',note:note,comercio:note,date:dt.date,time:dt.time,_detectId:d.id}}
+ if(kind==='transfer'){var f=matchAccountByHint(d.fromHint),t2=matchAccountByHint(d.toHint);return {type:'transfer',amt:amt,acc:f?f.id:'',to:t2?t2.id:'',note:'',comercio:note,date:dt.date,time:dt.time,_detectId:d.id}}
+ if(kind==='transfer_out'){var f2=matchAccountByHint(d.accountHint||d.fromHint);return {type:'transfer',amt:amt,acc:f2?f2.id:'',to:'',note:'',comercio:note,date:dt.date,time:dt.time,_detectId:d.id}}
+ if(kind==='transfer_in'){var t3=matchAccountByHint(d.accountHint||d.toHint);return {type:'transfer',amt:amt,acc:'',to:t3?t3.id:'',note:'',comercio:note,date:dt.date,time:dt.time,_detectId:d.id}}
+ if(kind==='income'){var a2=matchAccountByHint(d.accountHint);return {type:'income',amt:amt,acc:a2?a2.id:'',note:'',comercio:note,date:dt.date,time:dt.time,_detectId:d.id}}
  var a3=matchAccountByHint(d.accountHint);
- return {type:'expense',amt:amt,acc:a3?a3.id:'',note:note,comercio:note,date:dt.date,time:dt.time,_detectId:d.id};
+ return {type:'expense',amt:amt,acc:a3?a3.id:'',note:'',comercio:note,date:dt.date,time:dt.time,_detectId:d.id};
 }
 function canSaveDetectionDirect(d){
  var p=detectionPreset(d);
@@ -2069,6 +2069,10 @@ function openDetectionForm(d,force){
  txForm(null,detectionPreset(d));
  return true;
 }
+/* Actualiza el número del botón "Por revisar" sin repintar toda la vista:
+   cuando llega una detección nueva, la caché se refresca por dentro y sin
+   esto el botón quedaba con el número viejo hasta abrir el modal. */
+function updDetectCount(){try{var b=$('tx_detect_pending');if(b)b.textContent='Por revisar'+(detectPendingCache.length?' ('+detectPendingCache.length+')':'')}catch(e){}}
 function checkPendingDetections(){
  try{
   if(!hasCapNotifDetect()||!detectOn())return;
@@ -2079,18 +2083,26 @@ function checkPendingDetections(){
   p.then(function(res){
    var arr=[];try{arr=JSON.parse((res&&res.detectionsJson)||'[]')}catch(e){return}
    detectPendingCache=arr.filter(function(x){return x&&x.status==='pending'});
+   updDetectCount();
    if(!arr.length)return;
    var now=Date.now();
+   var modalEl=$('modal');
+   var modalOpen=modalEl&&modalEl.innerHTML.trim();
+   /* Si el usuario viene de tocar la notificación de detección, la detección
+      le gana al modal de "Confirma tus saldos" (que se abre solo al arrancar
+      cuando el recordatorio venció); cualquier otro modal abierto (p. ej. un
+      formulario en edición) se respeta y la detección espera. */
+   var confirmOpen=!!(modalOpen&&modalEl.querySelector('[data-confirm-saldos]'));
+   if(modalOpen&&!confirmOpen)return;
    for(var i=0;i<arr.length;i++){
     var d=arr[i];if(!d||!d.id)continue;
     if(d.status!=='save'&&d.status!=='review')continue;
     if(d.id===lastDetectHandled&&now-lastDetectHandledAt<3000)continue;
-    if($('modal')&&$('modal').innerHTML.trim())return;
     lastDetectHandled=d.id;lastDetectHandledAt=now;
     if(d.status==='save'){
      if(canSaveDetectionDirect(d)){saveDetectionDirect(d);detectPendingCache=detectPendingCache.filter(function(x){return x.id!==d.id});tab='tx';say('Detección guardada · '+money(+d.amount||0));render()}
-     else openDetectionForm(d);
-    }else openDetectionForm(d);
+     else openDetectionForm(d,confirmOpen);
+    }else openDetectionForm(d,confirmOpen);
    }
   }).catch(function(){});
   };
@@ -2153,7 +2165,7 @@ function detectSettingsHtml(){
  return '<div class="item"><div class="t">Detectar gastos por notificaciones</div><div class="m">La app lee las notificaciones de tus bancos y Google Wallet para detectar gastos, ingresos y transferencias. Nada se registra sin que toques Guardar o confirmes en Revisar. Solo funciona en la app de Android.</div><label>Detección por notificaciones</label><div class="seg" id="set_detect_master"><button type="button" data-k="on" class="'+(on?'on':'')+'">Activado</button><button type="button" data-k="off" class="'+(!on?'on':'')+'">Desactivado</button></div><div class="m" id="detect_status" style="margin-top:6px">'+esc(status)+'</div>'+btns+'</div>';
 }
 function openConfirmModal(){if(!S.accounts.length){say('Primero agrega una cuenta.');return}/* Tarjetas con límite guardado piden el crédito disponible (deuda = límite − disponible); sin límite, o si la deuda supera el límite (el disponible no puede representar la deuda), piden la deuda, como antes. */
-var rows=sortedAccs().map(function(a){var b=balance(a),isCr=a.type==='credit',debt=isCr?Math.max(0,-b):0,useAvail=isCr&&+a.limit>0&&debt<=+a.limit,appAmt=useAvail?Math.max(0,+a.limit-debt):(isCr?debt:b),label=useAvail?'Crédito disponible':(isCr?'Deuda actual':'Saldo actual');return '<label>'+esc(a.name)+' · '+label+' (en la app: '+money(appAmt)+')</label><input id="rem_'+a.id+'" type="text" inputmode="decimal" value="'+fmtNum(appAmt.toFixed(2))+'">'}).join('');open('<h2 style="margin-top:0">Confirma tus saldos</h2><div class="m">Revisa cada saldo con lo que realmente tienes. Si cambias un monto, se crea un ajuste.</div>'+rows+'<div style="margin-top:16px"><button class="btn" id="sv">Confirmar saldos</button><button class="btn ghost" id="cn">Cancelar</button></div>');$('cn').onclick=close;$('sv').onclick=function(){var changed=0;sortedAccs().forEach(function(a){var el=$('rem_'+a.id);if(!el)return;var user=pf(el.value)||0,b=balance(a),isCr=a.type==='credit',appDebt=isCr?Math.max(0,-b):0,useAvail=isCr&&+a.limit>0&&appDebt<=+a.limit,diff,shownAmt=useAvail?Math.max(0,+a.limit-appDebt):(isCr?appDebt:b),shownLbl=useAvail?'Crédito disponible':(isCr?'Deuda actual':'Saldo actual');if(useAvail){/* El usuario escribió el crédito disponible: se convierte a deuda (límite − disponible, nunca negativa; un disponible mayor que el límite se trata como deuda $0) y el ajuste se calcula sobre la deuda, igual que antes. Si la deuda supera el límite, esta tarjeta pide la deuda directamente (ver filas del modal). */var userDebt=Math.max(0,+a.limit-user);diff=+((userDebt-appDebt).toFixed(2))}else{var appAmt=isCr?appDebt:b;diff=+((user-appAmt).toFixed(2))}if(Math.abs(diff)<0.01)return;changed++;ADJ().push({date:today(),time:nowTime(),acc:a.id,name:a.name,label:shownLbl,prev:+shownAmt.toFixed(2),next:+user.toFixed(2)});var tx={id:uid(),date:today(),time:nowTime(),note:'Ajuste de saldo',cat:'Ajuste de saldo',acc:a.id};if(!isCr){if(diff>0){tx.type='income';tx.amt=diff}else{tx.type='expense';tx.amt=-diff}}else{if(diff>0){tx.type='expense';tx.amt=diff}else{tx.type='income';tx.amt=-diff;tx.cat='Pago tarjeta'}}S.tx.push(tx)});var st=settingsDef();st.lastConfirmDate=today();st.lastReminderDate=today();cancelBalanceFollowups();save();close();render();say(changed?('Saldos confirmados · '+changed+' ajuste(s) creado(s)'):'Saldos confirmados')}}
+var rows=sortedAccs().map(function(a){var b=balance(a),isCr=a.type==='credit',debt=isCr?Math.max(0,-b):0,useAvail=isCr&&+a.limit>0&&debt<=+a.limit,appAmt=useAvail?Math.max(0,+a.limit-debt):(isCr?debt:b),label=useAvail?'Crédito disponible':(isCr?'Deuda actual':'Saldo actual');return '<label>'+esc(a.name)+' · '+label+' (en la app: '+money(appAmt)+')</label><input id="rem_'+a.id+'" type="text" inputmode="decimal" value="'+fmtNum(appAmt.toFixed(2))+'">'}).join('');open('<h2 style="margin-top:0" data-confirm-saldos="1">Confirma tus saldos</h2><div class="m">Revisa cada saldo con lo que realmente tienes. Si cambias un monto, se crea un ajuste.</div>'+rows+'<div style="margin-top:16px"><button class="btn" id="sv">Confirmar saldos</button><button class="btn ghost" id="cn">Cancelar</button></div>');$('cn').onclick=close;$('sv').onclick=function(){var changed=0;sortedAccs().forEach(function(a){var el=$('rem_'+a.id);if(!el)return;var user=pf(el.value)||0,b=balance(a),isCr=a.type==='credit',appDebt=isCr?Math.max(0,-b):0,useAvail=isCr&&+a.limit>0&&appDebt<=+a.limit,diff,shownAmt=useAvail?Math.max(0,+a.limit-appDebt):(isCr?appDebt:b),shownLbl=useAvail?'Crédito disponible':(isCr?'Deuda actual':'Saldo actual');if(useAvail){/* El usuario escribió el crédito disponible: se convierte a deuda (límite − disponible, nunca negativa; un disponible mayor que el límite se trata como deuda $0) y el ajuste se calcula sobre la deuda, igual que antes. Si la deuda supera el límite, esta tarjeta pide la deuda directamente (ver filas del modal). */var userDebt=Math.max(0,+a.limit-user);diff=+((userDebt-appDebt).toFixed(2))}else{var appAmt=isCr?appDebt:b;diff=+((user-appAmt).toFixed(2))}if(Math.abs(diff)<0.01)return;changed++;ADJ().push({date:today(),time:nowTime(),acc:a.id,name:a.name,label:shownLbl,prev:+shownAmt.toFixed(2),next:+user.toFixed(2)});var tx={id:uid(),date:today(),time:nowTime(),note:'Ajuste de saldo',cat:'Ajuste de saldo',acc:a.id};if(!isCr){if(diff>0){tx.type='income';tx.amt=diff}else{tx.type='expense';tx.amt=-diff}}else{if(diff>0){tx.type='expense';tx.amt=diff}else{tx.type='income';tx.amt=-diff;tx.cat='Pago tarjeta'}}S.tx.push(tx)});var st=settingsDef();st.lastConfirmDate=today();st.lastReminderDate=today();cancelBalanceFollowups();save();close();render();say(changed?('Saldos confirmados · '+changed+' ajuste(s) creado(s)'):'Saldos confirmados')}}
 function checkReminder(force){if(!S.accounts.length)return;var st=settingsDef();if(!st.notificationsEnabled){if(force)say('Activa las notificaciones para usar los recordatorios');return}if(force){openConfirmModal();return}if(!st.reminderEnabled||st.lastReminderDate===today()||!reminderDue())return;if($('modal')&&$('modal').innerHTML.trim())return;/* Ya hay un modal abierto (p. ej. editando un movimiento): no lo pisamos con el recordatorio; se reintentará en el siguiente minuto. */st.lastReminderDate=today();save();notifyReminder('Es hora de confirmar tus saldos de hoy.');openConfirmModal()}
 function geoSettingsHtml(){
  var g=geoDef(),on=!!g.enabled;
