@@ -487,7 +487,12 @@ public class ExpenseListenerService extends NotificationListenerService {
             || low.contains("invita")
             || low.contains("referido")
             || low.contains("regalamos")
-            || low.contains("descarga la app");
+            || low.contains("descarga la app")
+            // Cashback y montos "hasta $X" (ej. Mercado Pago: "Recibe hasta
+            // $300 de cashback con tu tarjeta de crédito..."): el monto es
+            // el tope de la promo, nunca un movimiento.
+            || low.contains("cashback")
+            || low.contains("hasta $");
     }
 
     /**
