@@ -1977,7 +1977,7 @@ function checkGeofencePending(){
    var now=Date.now();if(v===lastGeoPending&&now-lastGeoPendingAt<3000)return;
    lastGeoPending=v;lastGeoPendingAt=now;
    if(P.remove){var rr=P.remove({key:GEO_PENDING_KEY});if(rr&&rr.catch)rr.catch(function(){})}
-   try{var o=JSON.parse(v);var name=(o&&o.place)?String(o.place):'';if(name)txForm(null,{type:'expense',note:name})}catch(e){}
+   try{var o=JSON.parse(v);var name=(o&&o.place)?String(o.place):'';if(name)txForm(null,{type:'expense',comercio:name})}catch(e){}
   }).catch(function(){});
  }catch(e){}
 }
