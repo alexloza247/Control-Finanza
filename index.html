@@ -95,6 +95,9 @@ nav button.on{color:var(--navink);opacity:1;background:rgba(0,0,0,.14);box-shado
 .btn.del{background:none;color:var(--r);border:1px solid var(--r);margin-top:8px}
 .sheet{position:fixed;inset:0;background:#0008;z-index:10;display:flex;align-items:flex-end;justify-content:center}
 .box{background:var(--surf);width:100%;max-width:520px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet.tall .box{display:flex;flex-direction:column;min-height:92%}
+.sheet.tall .box>*{flex-shrink:0}
+.sheet.tall .box .tx-actions{margin-top:auto;padding-top:16px}
 /* Calculadora del campo Monto: capa propia por encima del modal del
    formulario (z-index 15 > 10), para no destruirlo al abrirla. */
 .calcsheet{position:fixed;inset:0;background:#0008;z-index:15;display:flex;align-items:flex-end;justify-content:center}
@@ -1527,23 +1530,59 @@ function accForm(a){a=a||{type:'cash'};var cr=a.type==='credit';var pickedColor=
 var voiceState={recording:false,transcript:'',text:'',parsed:[],recog:null,stopRequested:false,partialHandle:null,mode:'describe',acc:'',ticketPhoto:'',ticketBusy:false,ticketError:''};
 var VOICE_NUMS={dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,trescientos:300,cuatrocientos:400,quinientos:500};
 var VOICE_CATS=[
- ['Sueldo',/\b(sueldo|salario|quincena|nomina)\b/],
- ['Ropa',/\b(ropa|camisa|pantalon|zapatos|tenis|playera|vestido|chamarra)\b/],
- ['Prestamos',/\b(prestamo|prestado|prestaron|preste)\b/],
- ['Transporte',/\b(camion|pasaje|uber|didi|taxi|gasolina|estacionamiento|metro|autobus|colectivo)\b/],
- ['Comida',/\b(cena|comida|desayuno|almuerzo|cafe|restaurante|tacos|pizza|hamburguesa|lonche|merienda|antojitos|fonda)\b/],
- ['Servicios',/\b(luz|agua|internet|telefono|celular|netflix|spotify|suscripcion|sky|totalplay|izzi)\b/],
- ['Casa',/\b(renta|gas)\b/],
- ['Educación',/\b(escuela|colegiatura|curso|libros|utiles|universidad|clases)\b/],
- ['Salud',/\b(doctor|medicina|farmacia|hospital|consulta|dentista|medicamento)\b/],
- ['Ocio',/\b(cine|fiesta|bar|videojuego|juego|concierto|antro|cerveza)\b/],
+ ['Sueldo',/\b(sueldo|salario|quincena|nomina)(s|es)?\b/],
+ ['Ropa',/\b(ropa|camisa|pantalon|zapato|tenis|playera|vestido|chamarra)(s|es)?\b/],
+ ['Prestamos',/\b(prestamo|prestado|prestaron|preste)(s|es)?\b/],
+ ['Transporte',/\b(camion|pasaje|uber|didi|taxi|gasolina|estacionamiento|metro|autobus|colectivo)(s|es)?\b/],
+ ['Comida',/\b(cena|comida|desayuno|almuerzo|cafe|restaurante|taco|pizza|hamburguesa|lonche|merienda|antojito|fonda)(s|es)?\b/],
+ ['Servicios',/\b(luz|agua|internet|telefono|celular|netflix|spotify|suscripcion|sky|totalplay|izzi)(s|es)?\b/],
+ ['Casa',/\b(renta|gas)(s|es)?\b/],
+ ['Educación',/\b(escuela|colegiatura|curso|libro|util|universidad|clase)(s|es)?\b/],
+ ['Salud',/\b(doctor|medicina|farmacia|hospital|consulta|dentista|medicamento)(s|es)?\b/],
+ ['Ocio',/\b(cine|fiesta|bar|videojuego|juego|concierto|antro|cerveza)(s|es)?\b/],
  ['Pagos',/\b(pague la tarjeta|pago de la tarjeta|abono a la tarjeta|mensualidad)\b/],
- ['Compras',/\b(super|mercado|walmart|soriana|heb|tienda|abarrotes|despensa)\b/]
+ ['Compras',/\b(super|mercado|walmart|soriana|heb|tienda|abarrote|despensa)(s|es)?\b/]
 ];
 function voiceNorm(s){return String(s||'').toLowerCase().replace(/[áàä]/g,'a').replace(/[éèë]/g,'e').replace(/[íìï]/g,'i').replace(/[óòö]/g,'o').replace(/[úùü]/g,'u').replace(/ñ/g,'n').replace(/\s+/g,' ').trim();}
 function voiceCatFor(seg){
   for(var i=0;i<VOICE_CATS.length;i++){var m=seg.match(VOICE_CATS[i][1]); if(m){var cat=VOICE_CATS[i][0]; if(allCats().indexOf(cat)<0)cat='Otros'; return {cat:cat,word:m[0]};}}
   return {cat:'Otros',word:''};
+}
+/* Comercios que la descripción puede mencionar: si la frase trae una
+   tienda, esa es la ubicación del movimiento, no la palabra de la
+   categoría ('me compré una playera en Soriana' → 📍 Soriana, no Playera). */
+var VOICE_STORES=[
+ ['Farmacia Guadalajara',/\bfarmacia guadalajara\b/],
+ ['Farmacia del Ahorro',/\bfarmacia del ahorro\b/],
+ ['Bodega Aurrera',/\bbodega aurrera\b/],
+ ['City Club',/\bcity club\b/],
+ ['Burger King',/\bburger king\b/],
+ ['Little Caesars',/\blittle caesars\b/],
+ ["McDonald's",/\bmcdonalds?\b/],
+ ["Domino's",/\bdominos\b/],
+ ['Starbucks',/\bstarbucks\b/],
+ ['Cinépolis',/\bcinepolis\b/],
+ ['Cinemex',/\bcinemex\b/],
+ ['Soriana',/\bsoriana\b/],
+ ['Walmart',/\bwalmart\b/],
+ ['Alsuper',/\balsuper\b/],
+ ['HEB',/\bheb\b/],
+ ['Chedraui',/\bchedraui\b/],
+ ['Costco',/\bcostco\b/],
+ ['Sams',/\bsams\b/],
+ ['Ley',/\bley\b/],
+ ['OXXO',/\boxxo\b/],
+ ['Seven',/\bseven\b/],
+ ['Pemex',/\bpemex\b/],
+ ['Benavides',/\bbenavides\b/],
+ ['Mercado',/\bmercado\b/],
+ ['Fayuca',/\bfayuca\b/],
+ ['Tienda',/\btienda\b/],
+ ['Super',/\bsuper\b/]
+];
+function voiceStoreFor(seg){
+  for(var i=0;i<VOICE_STORES.length;i++){if(VOICE_STORES[i][1].test(seg))return VOICE_STORES[i][0];}
+  return '';
 }
 function voiceParseTime(seg){
   var m=seg.match(/a las (\d{1,2})(?::(\d{2}))?\s*(de la (manana|tarde|noche|madrugada))?/);
@@ -1567,15 +1606,49 @@ function voiceParseDate(seg,now){
   return null;
 }
 function voiceParseAmount(seg){
-  var m=seg.match(/(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)/);
+  /* El precio es el número con $ o con 'pesos' o después de 'en'; si no hay
+     marca, el primer número. Así '2 playeras de 100 pesos' es $100, no $2
+     (el 2 es la cantidad). */
+  var m=seg.match(/\$\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)/)
+       ||seg.match(/(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*pesos?\b/)
+       ||seg.match(/\ben\s+\$?\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)/)
+       ||seg.match(/(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)/);
   if(m){var s=m[1]; if(s.indexOf(',')>=0&&s.indexOf('.')>=0)s=s.replace(/,/g,''); else if(s.indexOf(',')>=0)s=s.replace(',','.'); var v=parseFloat(s); if(isFinite(v)&&v>0)return v;}
   var toks=seg.split(/[^a-z0-9]+/);
-  for(var i=0;i<toks.length;i++){var w=toks[i]; if(VOICE_NUMS[w]!=null){var v2=VOICE_NUMS[w]; if(toks[i+1]==='mil')v2*=1000; return v2;}}
+  var i,w,v2;
+  for(i=0;i<toks.length;i++){w=toks[i]; if(VOICE_NUMS[w]!=null){ if(toks[i+1]==='pesos')return VOICE_NUMS[w]; if(toks[i+1]==='mil'&&toks[i+2]==='pesos')return VOICE_NUMS[w]*1000; }}
+  for(i=0;i<toks.length;i++){w=toks[i]; if(VOICE_NUMS[w]!=null){v2=VOICE_NUMS[w]; if(toks[i+1]==='mil')v2*=1000; return v2;}}
   return null;
 }
 function voiceSegType(seg){
-  if(/\b(cobre|me pagaron|me depositaron|recibi|gane|me transfirieron|me cayo|ingreso)\b/.test(seg))return 'income';
+  if(/\b(cobre|me pagaron|me pago|me depositaron|me deposito|recibi|gane|me transfirieron|me transfirio|me cayo|me dio|me dieron|me regalo|me regalaron|me encontre|ingreso)\b/.test(seg))return 'income';
   return 'expense';
+}
+/* Nota del movimiento descrito: lo que queda de la frase al quitar fecha,
+   monto, el comercio (si ya se detectó, no se repite en la nota) y el verbo
+   inicial, con la primera letra en mayúscula. 'me compré una playera en
+   Soriana en $10' → 'Una playera'; 'me compré dos playeras del Chivas en
+   500' → 'Dos playeras del chivas'. Si no queda nada, la nota es ''. */
+var VOICE_NOTE_VERBS=['me compre','compre','me gaste','gaste','pague','me encontre','me dio','me dieron','me regalo','me regalaron','me pagaron','me pago','cobre','recibi','gane','me depositaron','me deposito','me transfirieron','me transfirio','me cayo','me presto','me prestaron','preste'];
+/* Valor numérico de un texto de monto, igual que en voiceParseAmount. */
+function voiceNumVal(s){s=String(s||'').replace(/[\$\s]/g,''); if(s.indexOf(',')>=0&&s.indexOf('.')>=0)s=s.replace(/,/g,''); else if(s.indexOf(',')>=0)s=s.replace(',','.'); return parseFloat(s);}
+function voiceNoteFor(seg,store,amt){
+  var s=' '+seg+' ';
+  s=s.replace(/\b(hoy|ayer|anteayer|antier|pasado manana|domingo|lunes|martes|miercoles|jueves|viernes|sabado)\b/g,' ');
+  /* Quitar solo el precio (el número que es el monto); la cantidad se queda:
+     '2 playeras de 100 pesos' → quita 100, deja 2. */
+  var re=/\$?\s*\d[\d,.]*/g, mm, last=null;
+  while((mm=re.exec(s))!==null){ if(voiceNumVal(mm[0])===amt)last=mm; }
+  if(last){ s=s.slice(0,last.index)+' '+s.slice(last.index+last[0].length); }
+  else { var toks=s.split(/[^a-z0-9]+/), i, w;
+    for(i=0;i<toks.length;i++){w=toks[i]; if(VOICE_NUMS[w]!=null){var vv=VOICE_NUMS[w]; if(toks[i+1]==='mil')vv*=1000; if(vv===amt){s=s.replace(new RegExp('\\b'+w+'\\b'),' '); break;}}} }
+  s=s.replace(/\bpesos?\b/g,' ');
+  if(store){var sn=voiceNorm(store).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); s=s.replace(new RegExp('\\b(en\\s+)?(el\\s+|la\\s+)?'+sn+'\\b','g'),' ');}
+  s=s.replace(/\s+/g,' ').trim();
+  for(var i=0;i<VOICE_NOTE_VERBS.length;i++){var v=VOICE_NOTE_VERBS[i]; if(s===v){s='';break;} if(s.indexOf(v+' ')===0){s=s.slice(v.length+1);break;}}
+  s=s.replace(/^(en|de)\s+/,'').replace(/\s+(de|en)$/,'').replace(/\s+/g,' ').trim();
+  if(s)s=s.charAt(0).toUpperCase()+s.slice(1);
+  return s;
 }
 function voiceParseMovements(text){
   var now=new Date();
@@ -1591,7 +1664,8 @@ function voiceParseMovements(text){
     var dt=voiceParseDate(seg,now);
     var date=dt||fmt(now);
     var time=tp.time||(date===fmt(now)?nowTime():'');
-    out.push({type:voiceSegType(seg),amt:amt,cat:cf.cat,comercio:cf.word?cf.word.charAt(0).toUpperCase()+cf.word.slice(1):'',date:date,time:time,note:'',raw:parts[i]});
+    var store=voiceStoreFor(seg);
+    out.push({type:voiceSegType(seg),amt:amt,cat:cf.cat,comercio:store,date:date,time:time,note:voiceNoteFor(seg,store,amt),raw:parts[i]});
   }
   return out;
 }
@@ -1623,7 +1697,7 @@ function ticketItems(raw){
   var lines=raw.split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean);
   var out=[];
   lines.forEach(function(l){
-    if(/total|subtotal|efectivo|tarjeta|cambio|iva|impuesto|propina|descuento/i.test(l))return;
+    if(/total|subtotal|efectivo|tarjeta|cambio|\biva\b|impuesto|propina|descuento/i.test(l))return;
     if(/^\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}/.test(l))return;
     if(/ticket|folio|gracias|bienvenid/i.test(l))return;
     var m=l.match(/^(.*?)\s*\$?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})|\d+(?:\.\d{2}))\s*$/);
@@ -1683,7 +1757,8 @@ function ticketParse(text){
   /* Pocos artículos: van en la Nota con su nombre general ('huevos', 'leche').
      Muchos (más de 5): la Nota solo dice de dónde fue la compra. */
   var items=ticketItems(raw).map(ticketGeneralName).filter(function(g,ix,arr){return arr.indexOf(g)===ix;});
-  var note=(items.length>5&&comercio)?('compras de '+comercio):items.join(' · ');
+  var note=(items.length>5&&comercio)?('compras de '+comercio):items.join(', ');
+  if(note)note=note.charAt(0).toUpperCase()+note.slice(1);
   return {type:'expense',amt:amt||0,cat:cat,comercio:comercio,date:date,time:time,note:note,raw:raw};
 }
 /* OCR del ticket con Tesseract.js (lee el texto en el teléfono, nada se
@@ -1876,7 +1951,7 @@ function voiceStop(upd){
   voiceState.recording=false;
   if(upd)upd();
 }
-function txForm(t,preset){t=t||{type:'expense',date:today(),time:nowTime(),acc:''};if(preset)for(var k in preset)t[k]=preset[k];var type=t.type,orig=t._orig||(t.id?{id:t.id,type:t.type,amt:t.amt,acc:t.acc,to:t.to}:null);t._orig=orig;if(!t.id){voiceState.transcript='';voiceState.text='';voiceState.parsed=[];voiceState.acc=detectDefaultAcc();voiceState.ticketPhoto='';voiceState.ticketBusy=false;voiceState.ticketError='';}
+function txForm(t,preset){t=t||{type:'detect',date:today(),time:nowTime(),acc:''};if(preset)for(var k in preset)t[k]=preset[k];var type=t.type,orig=t._orig||(t.id?{id:t.id,type:t.type,amt:t.amt,acc:t.acc,to:t.to}:null);t._orig=orig;if(!t.id){voiceState.transcript='';voiceState.text='';voiceState.parsed=[];voiceState.acc=detectDefaultAcc();voiceState.ticketPhoto='';voiceState.ticketBusy=false;voiceState.ticketError='';}
  function body(){if(type==='detect')return detectTabHtml();return '<label>Monto</label><div style="display:flex;gap:8px"><input id="f_amt" type="number" inputmode="decimal" value="'+(t.amt||'')+'" placeholder="0.00" style="flex:1;min-width:0"><button type="button" class="mini" id="f_calc" title="Calculadora" aria-label="Abrir calculadora" style="margin-top:0;flex:none;font-size:20px;padding:9px 14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg></button></div>'+
  '<label>'+(type==='income'?'Cuenta que recibe':'Desde la cuenta')+'</label>'+accPickerHtml('f_acc',t.acc,'','Elige una cuenta')+(type==='expense'&&acc(t.acc)&&acc(t.acc).type==='credit'?'<label>'+((t.id?(t.msiUnit==='quincenas'):(acc(t.acc).freq==='biweekly'))?'Quincenas sin intereses':'Meses sin intereses')+'</label>'+msiSelHtml(t,t.id?(t.msiUnit==='quincenas'):(acc(t.acc).freq==='biweekly'))+'<div class="m" id="msi_prev" style="margin-top:6px"></div>':'')+
  (type==='transfer'?'<label>Hacia la cuenta (para pagar tarjeta, elígela aquí)</label>'+accPickerHtml('f_to',t.to,t.acc,'Elige una cuenta'):'<label>Categoría</label>'+catPicker('f_cat',t.cat)+'')+
@@ -1923,7 +1998,23 @@ function txForm(t,preset){t=t||{type:'expense',date:today(),time:nowTime(),acc:'
   r.onerror=function(){say('No pude leer la foto.');};
   try{r.readAsDataURL(f);}catch(e){say('No pude leer la foto.');}
  }
- function runTicketOcr(dataUrl){
+ /* Si la nota del ticket ocupa más de dos renglones en la tarjeta, se
+   generaliza igual que con más de 5 artículos ('Compras de {tienda}').
+   Se mide la tarjeta real ya dibujada, así vale para cualquier ancho de
+   teléfono y no depende de contar caracteres. */
+function ticketNoteFit(){
+  var cards=document.querySelectorAll('#vd_cards .vd-prev .t');
+  var p=voiceState.parsed||[], changed=false;
+  for(var i=0;i<cards.length&&i<p.length;i++){
+    var it=p[i];
+    if(!it||!it.note||!it.comercio)continue;
+    if(it.note.indexOf('Compras de ')===0)continue;
+    var lh=parseFloat(getComputedStyle(cards[i]).lineHeight)||22.4;
+    if(cards[i].scrollHeight>lh*2+1){it.note='Compras de '+it.comercio;changed=true;}
+  }
+  if(changed&&$('vd_cards'))$('vd_cards').innerHTML=detectCardsInner();
+}
+function runTicketOcr(dataUrl){
   loadTesseract().then(function(){
     return Promise.race([
       Tesseract.recognize(dataUrl,'spa'),
@@ -1936,6 +2027,7 @@ function txForm(t,preset){t=t||{type:'expense',date:today(),time:nowTime(),acc:'
     voiceState.ticketBusy=false; voiceState.ticketError='';
     voiceState.parsed=[item];
     if($('vd_cards'))draw();
+    ticketNoteFit();
   },function(){
     voiceState.ticketBusy=false;
     voiceState.ticketError='No pude leer el ticket. Revisa tu internet e inténtalo de nuevo, o toca Editar para llenarlo a mano.';
@@ -1967,7 +2059,7 @@ function txForm(t,preset){t=t||{type:'expense',date:today(),time:nowTime(),acc:'
     else if(b.hasAttribute('data-vd-photo')){var it=voiceState.parsed[+b.getAttribute('data-vd-photo')];if(it&&it.photo)viewPhotoData(it.photo,it.date);}
   };
  }
- function draw(){open('<h2 style="margin-top:0">'+(t.id?'Editar movimiento':'Nuevo movimiento')+'</h2>'+'<div class="seg" id="ts">'+(t.id?[]:[['detect','Detección inteligente']]).concat([['expense','Gasto'],['income','Ingreso'],['transfer','Transferir / Pagar']]).map(function(k){return '<button data-k="'+k[0]+'" class="'+(type===k[0]?'on':'')+'"'+(k[0]==='detect'?' style="flex-basis:100%"':'')+'>'+k[1]+'</button>'}).join('')+'</div><div id="bd">'+body()+'</div><div style="margin-top:16px">'+(type==='detect'?'':'<button class="btn" id="sv">Guardar</button>')+(t.id?'<button class="btn del" id="dl">Eliminar</button>':'')+'<button class="btn ghost" id="cn">Cancelar</button></div>');
+ function draw(){open('<h2 style="margin-top:0">'+(t.id?'Editar movimiento':'Nuevo movimiento')+'</h2>'+'<div class="seg" id="ts">'+(t.id?[]:[['detect','Detección inteligente']]).concat([['expense','Gasto'],['income','Ingreso'],['transfer','Transferir / Pagar']]).map(function(k){return '<button data-k="'+k[0]+'" class="'+(type===k[0]?'on':'')+'"'+(k[0]==='detect'?' style="flex-basis:100%"':'')+'>'+k[1]+'</button>'}).join('')+'</div><div id="bd">'+body()+'</div><div class="tx-actions">'+(type==='detect'?'':'<button class="btn" id="sv">Guardar</button>')+(t.id?'<button class="btn del" id="dl">Eliminar</button>':'')+'<button class="btn ghost" id="cn">Cancelar</button></div>');
   var fa=$('f_acc');if(fa)fa.onchange=function(){keep();draw()};
   if($('f_calc'))$('f_calc').onclick=function(){openCalc()};
   /* Foto del ticket: dos entradas, un mismo flujo. "Tomar foto" lleva
@@ -1996,7 +2088,7 @@ function txForm(t,preset){t=t||{type:'expense',date:today(),time:nowTime(),acc:'
    var doSave=function(){if(t.id)S.tx=S.tx.map(function(x){return x.id===t.id?o:x});else S.tx.push(o);if(t.bill)advanceBill(t.bill);if(save()){if(t._detectId)resolveDetectionNative(t._detectId,'saved');say('Guardado');close();render();return}if(o.photo){delete o.photo;if(t.id)S.tx=S.tx.map(function(x){return x.id===t.id?o:x});else S.tx[S.tx.length-1]=o;if(save()){if(t._detectId)resolveDetectionNative(t._detectId,'saved');say('Guardado sin la foto: no cabía en el almacenamiento');close();render();return}}say('No se pudo guardar en este dispositivo');close();render()};
    if((type==='expense'||type==='transfer')){var sa=acc(o.acc);if(sa&&availAfter(o.acc,o,orig)<-0.004){warnOverAvail(o.amt,sa,type==='transfer'?'Vas a transferir':'Vas a gastar',doSave,function(){txForm(t)});return}}
    doSave()};
-  if(t.id)$('dl').onclick=function(){ask('¿Eliminar este movimiento?',function(){S.tx=S.tx.filter(function(x){return x.id!==t.id});save();close();render();say('Movimiento eliminado')})}; wireVoiceDetect();}
+  if(t.id)$('dl').onclick=function(){ask('¿Eliminar este movimiento?',function(){S.tx=S.tx.filter(function(x){return x.id!==t.id});save();close();render();say('Movimiento eliminado')})}; var _sh=$('sh');if(_sh)_sh.classList.add('tall'); wireVoiceDetect();}
  draw()}
 
 /* Calculadora del campo Monto (solo formulario de movimiento): el botón con
