@@ -1617,6 +1617,50 @@ function ticketStoreCat(norm){
   for(var i=0;i<m.length;i++){if(m[i][0].test(norm)){var c=m[i][1];if(allCats().indexOf(c)>=0)return c;}}
   return '';
 }
+/* Artículos del ticket: líneas que terminan en precio y no son totales,
+   forma de pago, fecha ni datos de la tienda. Van a la Nota del movimiento. */
+function ticketItems(raw){
+  var lines=raw.split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean);
+  var out=[];
+  lines.forEach(function(l){
+    if(/total|subtotal|efectivo|tarjeta|cambio|iva|impuesto|propina|descuento/i.test(l))return;
+    if(/^\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}/.test(l))return;
+    if(/ticket|folio|gracias|bienvenid/i.test(l))return;
+    var m=l.match(/^(.*?)\s*\$?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})|\d+(?:\.\d{2}))\s*$/);
+    if(!m)return;
+    var name=m[1].trim();
+    if(name.length<2)return;
+    if(/^\$?[\d,.\s]+$/.test(name))return;
+    out.push(l);
+  });
+  return out;
+}
+/* Nombre general de un artículo del ticket: 'HUEVO BLANCO 12PZ $56.00'
+   queda solo 'huevos'. Sin cantidades, marcas ni precios. */
+var TICKET_GENERIC=[['pasta dental','pasta dental'],['papel higienico','papel higiénico'],['huevo','huevos'],['leche','leche'],['pan','pan'],['cafe','café'],['arroz','arroz'],['azucar','azúcar'],['aceite','aceite'],['jamon','jamón'],['queso','queso'],['tortilla','tortillas'],['pollo','pollo'],['carne','carne'],['res','carne'],['cerdo','cerdo'],['pavo','pavo'],['frijol','frijoles'],['pasta','pasta'],['harina','harina'],['sal','sal'],['salsa','salsa'],['refresco','refrescos'],['coca','refrescos'],['cerveza','cervezas'],['agua','agua'],['jugo','jugo'],['papel','papel'],['jabon','jabón'],['shampoo','shampoo'],['crema','crema'],['galleta','galletas'],['cereal','cereal'],['mantequilla','mantequilla'],['yogurt','yogur'],['yogur','yogur'],['manzana','manzanas'],['platano','plátanos'],['tomate','tomates'],['cebolla','cebollas'],['papa','papas'],['zanahoria','zanahorias'],['limon','limones'],['naranja','naranjas'],['aguacate','aguacates'],['chile','chiles'],['atun','atún'],['salchicha','salchichas'],['chorizo','chorizo'],['tocino','tocino'],['mayonesa','mayonesa'],['catsup','catsup'],['mostaza','mostaza'],['chocolate','chocolate'],['helado','helado'],['hielo','hielo'],['carbon','carbón']];
+function ticketGeneralName(line){
+  var m=line.match(/^(.*?)\s*\$?\s*(?:\d{1,3}(?:,\d{3})*(?:\.\d{2})|\d+(?:\.\d{2}))\s*$/);
+  var name=(m?m[1]:line).trim();
+  var norm=voiceNorm(name);
+  var i,j,w,key;
+  for(i=0;i<TICKET_GENERIC.length;i++){
+    key=TICKET_GENERIC[i][0];
+    if(key.indexOf(' ')!==-1&&norm.indexOf(key)!==-1)return TICKET_GENERIC[i][1];
+  }
+  var words=norm.split(/\s+/);
+  for(i=0;i<words.length;i++){
+    w=words[i];
+    for(j=0;j<TICKET_GENERIC.length;j++){
+      key=TICKET_GENERIC[j][0];
+      if(key.indexOf(' ')!==-1)continue;
+      if(w===key)return TICKET_GENERIC[j][1];
+      if(w.length>3&&w.slice(-1)==='s'&&w.slice(0,-1)===key)return TICKET_GENERIC[j][1];
+      if(w.length>4&&w.slice(-2)==='es'&&w.slice(0,-2)===key)return TICKET_GENERIC[j][1];
+    }
+  }
+  var clean=name.split(/\s+/).filter(function(t){return !/^\d/.test(t)&&!/^(pz|pza|pzas|g|kg|mg|ml|l|lt|u|uds?|ct|paq|pq)$/i.test(t);});
+  return (clean.slice(0,2).join(' ')||name).toLowerCase();
+}
 function ticketParse(text){
   var raw=String(text||'');
   var norm=voiceNorm(raw);
@@ -1636,7 +1680,11 @@ function ticketParse(text){
   for(var j=0;j<lines.length;j++){var l=lines[j];if(/^\$?[\d,.\s]+$/.test(l))continue;if(/total/i.test(l))continue;if(/^\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}/.test(l))continue;comercio=l;break;}
   if(comercio.length>40)comercio=comercio.slice(0,40);
   var cat=ticketStoreCat(norm)||voiceCatFor(norm).cat;
-  return {type:'expense',amt:amt||0,cat:cat,comercio:comercio,date:date,time:time,note:'',raw:raw};
+  /* Pocos artículos: van en la Nota con su nombre general ('huevos', 'leche').
+     Muchos (más de 5): la Nota solo dice de dónde fue la compra. */
+  var items=ticketItems(raw).map(ticketGeneralName).filter(function(g,ix,arr){return arr.indexOf(g)===ix;});
+  var note=(items.length>5&&comercio)?('compras de '+comercio):items.join(' · ');
+  return {type:'expense',amt:amt||0,cat:cat,comercio:comercio,date:date,time:time,note:note,raw:raw};
 }
 /* OCR del ticket con Tesseract.js (lee el texto en el teléfono, nada se
    sube a ningún lado). Se descarga la primera vez que se escanea un ticket
@@ -1701,7 +1749,9 @@ function detectPreviewCardHtml(it,i){
 function describeModeHtml(){
   var st=voiceState, rec=st.recording;
   var sr=hasCapSpeech()||window.SpeechRecognition||window.webkitSpeechRecognition;
-  var micBtn=sr?'<button class="btn" id="vd_mic" type="button" style="flex:none;width:auto" aria-label="Dictar por voz">'+(rec?'■':'🎙️')+'</button>':'';
+  var micSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>';
+  var stopSvg='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style="display:block"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+  var micBtn=sr?'<button class="btn" id="vd_mic" type="button" style="flex:none;width:auto;display:flex;align-items:center;justify-content:center" aria-label="Dictar por voz">'+(rec?stopSvg:micSvg)+'</button>':'';
   var live=rec?'<div class="vd-bars"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="m" id="vd_live">'+esc(st.transcript||'Escuchando…')+'</div>':'';
   return '<div class="m">Describe en palabras breves tu movimiento</div>'
     +'<div style="display:flex;gap:8px;align-items:flex-start"><textarea id="vd_text" rows="3" placeholder="Ej. ayer a las 9 gasté 20 en la cena" style="flex:1;min-width:0;resize:none">'+esc(st.text||'')+'</textarea>'+micBtn+'</div>'
@@ -1917,7 +1967,7 @@ function txForm(t,preset){t=t||{type:'expense',date:today(),time:nowTime(),acc:'
     else if(b.hasAttribute('data-vd-photo')){var it=voiceState.parsed[+b.getAttribute('data-vd-photo')];if(it&&it.photo)viewPhotoData(it.photo,it.date);}
   };
  }
- function draw(){open('<h2 style="margin-top:0">'+(t.id?'Editar movimiento':'Nuevo movimiento')+'</h2>'+'<div class="seg" id="ts">'+(t.id?[]:[['detect','🎙️ Detección inteligente']]).concat([['expense','Gasto'],['income','Ingreso'],['transfer','Transferir / Pagar']]).map(function(k){return '<button data-k="'+k[0]+'" class="'+(type===k[0]?'on':'')+'"'+(k[0]==='detect'?' style="flex-basis:100%"':'')+'>'+k[1]+'</button>'}).join('')+'</div><div id="bd">'+body()+'</div><div style="margin-top:16px">'+(type==='detect'?'':'<button class="btn" id="sv">Guardar</button>')+(t.id?'<button class="btn del" id="dl">Eliminar</button>':'')+'<button class="btn ghost" id="cn">Cancelar</button></div>');
+ function draw(){open('<h2 style="margin-top:0">'+(t.id?'Editar movimiento':'Nuevo movimiento')+'</h2>'+'<div class="seg" id="ts">'+(t.id?[]:[['detect','Detección inteligente']]).concat([['expense','Gasto'],['income','Ingreso'],['transfer','Transferir / Pagar']]).map(function(k){return '<button data-k="'+k[0]+'" class="'+(type===k[0]?'on':'')+'"'+(k[0]==='detect'?' style="flex-basis:100%"':'')+'>'+k[1]+'</button>'}).join('')+'</div><div id="bd">'+body()+'</div><div style="margin-top:16px">'+(type==='detect'?'':'<button class="btn" id="sv">Guardar</button>')+(t.id?'<button class="btn del" id="dl">Eliminar</button>':'')+'<button class="btn ghost" id="cn">Cancelar</button></div>');
   var fa=$('f_acc');if(fa)fa.onchange=function(){keep();draw()};
   if($('f_calc'))$('f_calc').onclick=function(){openCalc()};
   /* Foto del ticket: dos entradas, un mismo flujo. "Tomar foto" lleva
