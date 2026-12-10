@@ -1,1 +1,24 @@
-{"dependencies":{"@capacitor/app":"^7.0.0","@capacitor/core":"^7.4.0","@capacitor/local-notifications":"^7.0.0","@capacitor/preferences":"^7.0.0","@capacitor/share":"^7.0.0","backup-download":"file:./plugins/backup-download","geofence-plugin":"file:./plugins/geofence","notification-listener-plugin":"file:./plugins/notification-listener"},"description":"App móvil de finanzas personales: efectivo, débito y crédito, meses sin intereses y calendario de pagos.","devDependencies":{"@capacitor/cli":"^7.4.0"},"name":"control-de-finanzas","private":true,"scripts":{"open:android":"cap open android","sync":"cap sync"},"version":"1.0.1"}
+{
+  "dependencies": {
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.4.0",
+    "@capacitor/local-notifications": "^7.0.0",
+    "@capacitor/preferences": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
+    "backup-download": "file:./plugins/backup-download",
+    "geofence-plugin": "file:./plugins/geofence",
+    "notification-listener-plugin": "file:./plugins/notification-listener",
+    "speech-recognition-plugin": "file:./plugins/speech-recognition"
+  },
+  "description": "App m\u00f3vil de finanzas personales: efectivo, d\u00e9bito y cr\u00e9dito, meses sin intereses y calendario de pagos.",
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.0"
+  },
+  "name": "control-de-finanzas",
+  "private": true,
+  "scripts": {
+    "open:android": "cap open android",
+    "sync": "cap sync"
+  },
+  "version": "1.0.1"
+}

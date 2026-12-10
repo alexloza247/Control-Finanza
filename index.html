@@ -116,7 +116,7 @@ nav button.on{color:var(--navink);opacity:1;background:rgba(0,0,0,.14);box-shado
 .calcgrid button.h2{grid-row:span 2}
 .btn:disabled{opacity:.45}
 label{display:block;font-size:13px;color:var(--mute2);margin:12px 0 4px}
-input,select{width:100%;font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input,select,textarea{width:100%;font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 /* Selector de cuenta propio: botón que parece campo + capa con la lista en
    dos líneas (nombre y saldo disponible), porque el <select> nativo solo
    permite una línea por opción. */
@@ -141,6 +141,7 @@ input,select{width:100%;font:inherit;padding:11px;border-radius:10px;border:1px 
 .field-missing{border-color:var(--r)!important;box-shadow:0 0 0 2px rgba(184,58,58,.22)}
 .chips.field-missing{border-color:transparent;box-shadow:none;outline:2px solid var(--r);outline-offset:3px;border-radius:10px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 30%;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;transition:transform .12s ease,opacity .12s ease,background-color .2s ease,color .2s ease,border-color .2s ease}
+#ts button{font-size:13px;padding:10px 4px}
 .seg button.on{background:var(--ink);color:var(--bg)}
 .segicons{flex-wrap:nowrap;gap:6px}.segicons button{flex:1 1 auto;min-width:0;padding:10px 4px;display:flex;align-items:center;justify-content:center;gap:5px}.segicons button svg{width:20px;height:20px;flex:none}.segicons button span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:lblIn .25s ease-out}
 #tx_f{flex-wrap:nowrap}
@@ -217,6 +218,17 @@ a.lnk{color:var(--g);font-weight:600;background:none;border:0;font:inherit;paddi
    se encarga de dibujar la dona y de hacer crecer las barras). */
 @keyframes chartIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes lblIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
+@keyframes vdWave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.vd-bars{display:flex;align-items:flex-end;gap:3px;height:24px;margin:10px 0 4px}
+.vd-bars span{width:4px;height:100%;background:var(--g);border-radius:2px;transform-origin:bottom;animation:vdWave .9s ease-in-out infinite}
+.vd-bars span:nth-child(2){animation-delay:.12s}
+.vd-bars span:nth-child(3){animation-delay:.24s}
+.vd-bars span:nth-child(4){animation-delay:.36s}
+.vd-bars span:nth-child(5){animation-delay:.24s}
+.vd-bars span:nth-child(6){animation-delay:.12s}
+.vd-bars span:nth-child(7){animation-delay:.3s}
+.vd-card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.vd-card.used{opacity:.55}
 .chart-body{animation:chartIn .3s ease-out}
 button,.cd{transition:transform .12s ease,opacity .12s ease}
 button:active,.cd:active{transform:scale(.96);opacity:.85}
@@ -943,6 +955,7 @@ function money(n){var r=Math.round((+n||0)*100)/100;return (r<0?'-':'')+'$'+Math
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function nowTime(){var d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function fmtTime12(hm){if(!hm)return '';var p=String(hm).split(':'),h=+p[0],m=String(p[1]||'00').padStart(2,'0');if(isNaN(h))return hm;var ap=h<12?'am':'pm',hh=h%12;if(hh===0)hh=12;return hh+':'+m+' '+ap}
 var TYPES={cash:'Efectivo',debit:'Débito',credit:'Crédito'};
 var CATS=['Comida','Transporte','Casa','Servicios','Educación','Salud','Ocio','Compras','Sueldo','Otros'];
 function balance(a){var b=+a.initial||0;S.tx.forEach(function(t){
@@ -1211,8 +1224,8 @@ function saldoSeries(p){
   var todays=S.tx.filter(function(t){return (t.date||'')===today}).sort(function(a,b){var ta=a.time||'',tb=b.time||'';if(ta!==tb)return ta<tb?-1:1;return a.id<b.id?-1:a.id>b.id?1:0});
   if(!todays.length)return null;
   var v=netWorthAt(addDaysStr(today,-1));
-  pts.push({lbl:todays[0].time||'',v:v});
-  todays.forEach(function(t){v=Math.round((v+txNetEffect(t))*100)/100;pts.push({lbl:t.time||'',v:v})});
+  pts.push({lbl:fmtTime12(todays[0].time),v:v});
+  todays.forEach(function(t){v=Math.round((v+txNetEffect(t))*100)/100;pts.push({lbl:fmtTime12(t.time),v:v})});
   return pts;
  }
  var r=periodRange(p),has=false;
@@ -1354,7 +1367,7 @@ function cmp(a,b){if(a.date!==b.date)return a.date<b.date?1:-1;var ta=a.time||''
 function list(arr){return arr.map(function(t){
  var a=acc(t.acc),to=t.to?acc(t.to):null,ac=accColor(a),sign=t.type==='income'?'pos':t.type==='expense'?'neg':'',pre=t.type==='income'?'+':t.type==='expense'?'-':'';
  var title=t.type==='transfer'?'Transferencia → '+esc(to?to.name:'?'):esc(t.note||t.cat||'Movimiento');
- var sub1=esc(a?a.name:'?')+' · '+t.date+(t.time?' · '+esc(t.time):'')+(t.msi>1?' · '+t.msi+(t.msiUnit==='quincenas'?' quincenas':' MSI'):'');
+ var sub1=esc(a?a.name:'?')+' · '+t.date+(t.time?' · '+esc(fmtTime12(t.time)):'')+(t.msi>1?' · '+t.msi+(t.msiUnit==='quincenas'?' quincenas':' MSI'):'');
  var sub2p=[];
  if(t.type!=='transfer'&&t.cat)sub2p.push(esc(t.cat));
  if(t.comercio)sub2p.push('📍 '+esc(t.comercio));
@@ -1503,17 +1516,409 @@ function accForm(a){a=a||{type:'cash'};var cr=a.type==='credit';var pickedColor=
   save();say('Guardado');close();render()};
  if(a.id)$('dl').onclick=function(){ask('¿Eliminar esta cuenta y sus movimientos?',function(){S.accounts=S.accounts.filter(function(x){return x.id!==a.id});S.tx=S.tx.filter(function(t){return t.acc!==a.id&&t.to!==a.id});save();close();render();say('Cuenta eliminada')})}}
 
-function txForm(t,preset){t=t||{type:'expense',date:today(),time:nowTime(),acc:''};if(preset)for(var k in preset)t[k]=preset[k];var type=t.type,orig=t._orig||(t.id?{id:t.id,type:t.type,amt:t.amt,acc:t.acc,to:t.to}:null);t._orig=orig;
- function body(){return '<label>Monto</label><div style="display:flex;gap:8px"><input id="f_amt" type="number" inputmode="decimal" value="'+(t.amt||'')+'" placeholder="0.00" style="flex:1;min-width:0"><button type="button" class="mini" id="f_calc" title="Calculadora" aria-label="Abrir calculadora" style="margin-top:0;flex:none;font-size:20px;padding:9px 14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg></button></div>'+
+/* Detección de movimiento por voz (estilo Bolsaro), como pestaña aparte del
+   formulario (Gasto / Ingreso / Transferir / Detección): el usuario lo dice
+   ("ayer a las 9 gasté 20 en la cena y hoy 5 en un café") y la app
+   entiende monto, categoría, día y hora, y prellena el formulario.
+   En la app instalada el micrófono usa el plugin nativo
+   speech-recognition (SpeechRecognizer de Android); en el navegador usa
+   el dictado web; si no hay ninguno, se escribe la frase y se entiende
+   igual. */
+var voiceState={recording:false,transcript:'',text:'',parsed:[],recog:null,stopRequested:false,partialHandle:null,mode:'describe',acc:'',ticketPhoto:'',ticketBusy:false,ticketError:''};
+var VOICE_NUMS={dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,trescientos:300,cuatrocientos:400,quinientos:500};
+var VOICE_CATS=[
+ ['Sueldo',/\b(sueldo|salario|quincena|nomina)\b/],
+ ['Ropa',/\b(ropa|camisa|pantalon|zapatos|tenis|playera|vestido|chamarra)\b/],
+ ['Prestamos',/\b(prestamo|prestado|prestaron|preste)\b/],
+ ['Transporte',/\b(camion|pasaje|uber|didi|taxi|gasolina|estacionamiento|metro|autobus|colectivo)\b/],
+ ['Comida',/\b(cena|comida|desayuno|almuerzo|cafe|restaurante|tacos|pizza|hamburguesa|lonche|merienda|antojitos|fonda)\b/],
+ ['Servicios',/\b(luz|agua|internet|telefono|celular|netflix|spotify|suscripcion|sky|totalplay|izzi)\b/],
+ ['Casa',/\b(renta|gas)\b/],
+ ['Educación',/\b(escuela|colegiatura|curso|libros|utiles|universidad|clases)\b/],
+ ['Salud',/\b(doctor|medicina|farmacia|hospital|consulta|dentista|medicamento)\b/],
+ ['Ocio',/\b(cine|fiesta|bar|videojuego|juego|concierto|antro|cerveza)\b/],
+ ['Pagos',/\b(pague la tarjeta|pago de la tarjeta|abono a la tarjeta|mensualidad)\b/],
+ ['Compras',/\b(super|mercado|walmart|soriana|heb|tienda|abarrotes|despensa)\b/]
+];
+function voiceNorm(s){return String(s||'').toLowerCase().replace(/[áàä]/g,'a').replace(/[éèë]/g,'e').replace(/[íìï]/g,'i').replace(/[óòö]/g,'o').replace(/[úùü]/g,'u').replace(/ñ/g,'n').replace(/\s+/g,' ').trim();}
+function voiceCatFor(seg){
+  for(var i=0;i<VOICE_CATS.length;i++){var m=seg.match(VOICE_CATS[i][1]); if(m){var cat=VOICE_CATS[i][0]; if(allCats().indexOf(cat)<0)cat='Otros'; return {cat:cat,word:m[0]};}}
+  return {cat:'Otros',word:''};
+}
+function voiceParseTime(seg){
+  var m=seg.match(/a las (\d{1,2})(?::(\d{2}))?\s*(de la (manana|tarde|noche|madrugada))?/);
+  if(!m)return {time:null,rest:seg};
+  var h=+m[1],mi=m[2]?+m[2]:0,mer=m[4]||'';
+  if(mer==='tarde'||mer==='noche'){ if(h===12&&mer==='noche'){h=0;} else {h=h%12+12;} }
+  else if(mer==='manana'||mer==='madrugada'){ h=h%12; }
+  else if(/cena|noche/.test(seg)){ if(h>=1&&h<=11)h+=12; }
+  if(h>23)h=23;
+  var t=String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0');
+  return {time:t,rest:seg.slice(0,m.index)+seg.slice(m.index+m[0].length)};
+}
+function voiceParseDate(seg,now){
+  var d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(/\b(anteayer|antier)\b/.test(seg)){d.setDate(d.getDate()-2);return fmt(d);}
+  if(/\bayer\b/.test(seg)){d.setDate(d.getDate()-1);return fmt(d);}
+  if(/\bhoy\b/.test(seg))return fmt(d);
+  if(/pasado manana/.test(seg)){d.setDate(d.getDate()+1);return fmt(d);}
+  var days=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+  for(var i=0;i<days.length;i++){if(seg.indexOf(days[i])>=0){var back=(now.getDay()-i+7)%7;d.setDate(d.getDate()-back);return fmt(d);}}
+  return null;
+}
+function voiceParseAmount(seg){
+  var m=seg.match(/(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)/);
+  if(m){var s=m[1]; if(s.indexOf(',')>=0&&s.indexOf('.')>=0)s=s.replace(/,/g,''); else if(s.indexOf(',')>=0)s=s.replace(',','.'); var v=parseFloat(s); if(isFinite(v)&&v>0)return v;}
+  var toks=seg.split(/[^a-z0-9]+/);
+  for(var i=0;i<toks.length;i++){var w=toks[i]; if(VOICE_NUMS[w]!=null){var v2=VOICE_NUMS[w]; if(toks[i+1]==='mil')v2*=1000; return v2;}}
+  return null;
+}
+function voiceSegType(seg){
+  if(/\b(cobre|me pagaron|me depositaron|recibi|gane|me transfirieron|me cayo|ingreso)\b/.test(seg))return 'income';
+  return 'expense';
+}
+function voiceParseMovements(text){
+  var now=new Date();
+  var norm=voiceNorm(text);
+  var parts=norm.split(/\s+y\s+|\s+luego\s+|\s+tambien\s+|;\s*/).map(function(s){return s.trim();}).filter(Boolean);
+  var out=[];
+  for(var i=0;i<parts.length;i++){
+    var seg=parts[i];
+    var tp=voiceParseTime(seg); seg=tp.rest;
+    var amt=voiceParseAmount(seg);
+    if(amt==null)continue;
+    var cf=voiceCatFor(seg);
+    var dt=voiceParseDate(seg,now);
+    var date=dt||fmt(now);
+    var time=tp.time||(date===fmt(now)?nowTime():'');
+    out.push({type:voiceSegType(seg),amt:amt,cat:cf.cat,comercio:cf.word?cf.word.charAt(0).toUpperCase()+cf.word.slice(1):'',date:date,time:time,note:'',raw:parts[i]});
+  }
+  return out;
+}
+function voiceDateLabel(iso){
+  var t=today(); if(iso===t)return 'Hoy';
+  var d=new Date(t+'T00:00:00'), d2=new Date(iso+'T00:00:00');
+  var diff=Math.round((d2-d)/864e5);
+  if(diff===-1)return 'Ayer'; if(diff===-2)return 'Anteayer'; if(diff===1)return 'Mañana';
+  return iso;
+}
+/* Cuenta por defecto para guardar desde Detección inteligente: la de tu
+   movimiento más reciente, o la primera cuenta si aún no hay movimientos. */
+function detectDefaultAcc(){
+  var best=null;
+  S.tx.forEach(function(t){if(!t.acc)return;if(!best||t.date>best.date||(t.date===best.date&&(t.time||'')>(best.time||'')))best=t;});
+  if(best)return best.acc;
+  return S.accounts[0]?S.accounts[0].id:'';
+}
+/* Lee un ticket de compra (texto del OCR) y lo convierte en un movimiento:
+   total (la línea TOTAL o el monto mayor), tienda, fecha y hora del ticket. */
+function ticketStoreCat(norm){
+  var m=[[/alsuper|walmart|soriana|heb|chedraui|bodega|costco|sams|city club|ley\b|oxxo|seven/, 'Compras'],[/pemex|gasolinera/, 'Transporte'],[/farmacia|benavides/, 'Salud'],[/cinepolis|cinemex/, 'Ocio'],[/restaurante|pizza|tacos|taqueria|burger/, 'Comida']];
+  for(var i=0;i<m.length;i++){if(m[i][0].test(norm)){var c=m[i][1];if(allCats().indexOf(c)>=0)return c;}}
+  return '';
+}
+function ticketParse(text){
+  var raw=String(text||'');
+  var norm=voiceNorm(raw);
+  var lines=raw.split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean);
+  var date=today(), time='';
+  var dm=raw.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if(dm){var dd=+dm[1],mo=+dm[2],yy=+dm[3];if(yy<100)yy+=2000;if(mo>=1&&mo<=12&&dd>=1&&dd<=31)date=yy+'-'+String(mo).padStart(2,'0')+'-'+String(dd).padStart(2,'0');}
+  var tm=raw.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  if(tm)time=String(+tm[1]).padStart(2,'0')+':'+tm[2];
+  if(!time&&date===today())time=nowTime();
+  function amtFrom(s){var m=s.match(/\$?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})|\d+(?:\.\d{2}))/);if(!m)return null;var v=parseFloat(m[1].replace(/,/g,''));return (isFinite(v)&&v>0)?Math.round(v*100)/100:null;}
+  var amt=null;
+  var totalLines=lines.filter(function(l){return /total/i.test(l);});
+  for(var i=totalLines.length-1;i>=0;i--){var v=amtFrom(totalLines[i]);if(v!=null){amt=v;break;}}
+  if(amt==null){var best=0;lines.forEach(function(l){var v=amtFrom(l);if(v!=null&&v>best)best=v;});if(best>0)amt=best;}
+  var comercio='';
+  for(var j=0;j<lines.length;j++){var l=lines[j];if(/^\$?[\d,.\s]+$/.test(l))continue;if(/total/i.test(l))continue;if(/^\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}/.test(l))continue;comercio=l;break;}
+  if(comercio.length>40)comercio=comercio.slice(0,40);
+  var cat=ticketStoreCat(norm)||voiceCatFor(norm).cat;
+  return {type:'expense',amt:amt||0,cat:cat,comercio:comercio,date:date,time:time,note:'',raw:raw};
+}
+/* OCR del ticket con Tesseract.js (lee el texto en el teléfono, nada se
+   sube a ningún lado). Se descarga la primera vez que se escanea un ticket
+   (necesita internet esa vez); después queda en la caché del teléfono. */
+var tessPromise=null;
+function loadTesseract(){
+  if(window.Tesseract)return Promise.resolve();
+  if(tessPromise)return tessPromise;
+  tessPromise=new Promise(function(res,rej){
+    var s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload=function(){res();};
+    s.onerror=function(){tessPromise=null;rej(new Error('no-tesseract'));};
+    document.head.appendChild(s);
+  });
+  return tessPromise;
+}
+/* Mientras se dicta, el texto parcial va al cuadro y la tarjeta se va
+   entendiendo en vivo, sin perder el foco del cuadro. */
+function voiceLivePartial(t){
+  voiceState.text=t||'';
+  var inp=$('vd_text'); if(inp)inp.value=voiceState.text;
+  var lv=$('vd_live'); if(lv)lv.textContent=t||'Escuchando…';
+  voiceState.parsed=voiceParseMovements(voiceState.text);
+  updateDetectPreview();
+}
+function updateDetectPreview(){
+  var c=$('vd_cards'); if(c)c.innerHTML=detectCardsInner();
+  var a=$('vd_accrow'); if(a)a.innerHTML=detectAccRowHtml();
+}
+function detectCardsInner(){
+  var p=voiceState.parsed||[];
+  if(!p.length)return '<div class="m">Aquí verás cómo quedará tu movimiento.</div>';
+  return p.map(function(it,i){return detectPreviewCardHtml(it,i);}).join('');
+}
+function detectAccRowHtml(){
+  var p=voiceState.parsed||[], savable=false;
+  for(var i=0;i<p.length;i++){if(p[i].amt>0&&!p[i].saved){savable=true;break;}}
+  if(!savable)return '';
+  return '<label style="margin-top:12px">Desde la cuenta</label>'+accPickerHtml('vd_acc',voiceState.acc,'','Elige una cuenta');
+}
+/* Tarjeta del movimiento como va a quedar en la lista, con su foto si es
+   un ticket, y los botones Editar (abre el formulario prellenado) y
+   Guardar (lo guarda directo en la cuenta elegida). */
+function detectPreviewCardHtml(it,i){
+  var a=voiceState.acc?acc(voiceState.acc):null;
+  var sign=it.type==='income'?'+':'-';
+  var cls=it.type==='income'?'pos':'neg';
+  var title=it.note||it.cat||'Movimiento';
+  var sub1=(a?a.name:'Sin cuenta')+' · '+it.date+(it.time?' · '+fmtTime12(it.time):'');
+  var sub2p=[]; if(it.cat)sub2p.push(esc(it.cat)); if(it.comercio)sub2p.push('📍 '+esc(it.comercio));
+  var sub2=sub2p.length?'<div class="m" style="margin-top:2px">'+sub2p.join(' · ')+'</div>':'';
+  var amtHtml=it.amt>0?'<b class="'+cls+'">'+sign+money(it.amt)+'</b>':'<b>Sin monto</b>';
+  var photoHtml=it.photo?'<button type="button" class="thumb" data-vd-photo="'+i+'" aria-label="Ver foto del ticket"><img src="'+it.photo+'" alt=""></button>':'';
+  var body='';
+  if(it.saved)body='<div class="m" style="margin-top:8px">✓ Guardado en '+(a?esc(a.name):'la cuenta')+'.</div>';
+  else if(it.used)body='<div class="m" style="margin-top:8px">✓ En el formulario.</div>';
+  else if(it.amt>0)body='<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" type="button" data-vd-edit="'+i+'" style="flex:1">Editar</button><button class="btn" type="button" data-vd-save="'+i+'" style="flex:1">Guardar</button></div>';
+  else body='<div class="m" style="margin-top:8px">No pude leer el total del ticket.</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" type="button" data-vd-edit="'+i+'" style="flex:1">Editar</button></div>';
+  return '<div class="item vd-prev'+(it.saved||it.used?' used':'')+'"><div class="row">'+photoHtml+'<div style="flex:1;min-width:0"><div class="t">'+esc(title)+'</div><div class="m">'+esc(sub1)+'</div>'+sub2+'</div>'+amtHtml+'</div>'+body+'</div>';
+}
+function describeModeHtml(){
+  var st=voiceState, rec=st.recording;
+  var sr=hasCapSpeech()||window.SpeechRecognition||window.webkitSpeechRecognition;
+  var micBtn=sr?'<button class="btn" id="vd_mic" type="button" style="flex:none;width:auto" aria-label="Dictar por voz">'+(rec?'■':'🎙️')+'</button>':'';
+  var live=rec?'<div class="vd-bars"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="m" id="vd_live">'+esc(st.transcript||'Escuchando…')+'</div>':'';
+  return '<div class="m">Describe en palabras breves tu movimiento</div>'
+    +'<div style="display:flex;gap:8px;align-items:flex-start"><textarea id="vd_text" rows="3" placeholder="Ej. ayer a las 9 gasté 20 en la cena" style="flex:1;min-width:0;resize:none">'+esc(st.text||'')+'</textarea>'+micBtn+'</div>'
+    +live
+    +(sr?'':'<div class="m" style="margin-top:6px">Este dispositivo no soporta dictado por voz, pero puedes escribirlo.</div>');
+}
+function ticketModeHtml(){
+  var st=voiceState;
+  var photo=st.ticketPhoto?'<div style="margin-top:10px"><img id="vd_ticket_img" src="'+st.ticketPhoto+'" alt="Ticket escaneado, toca para verlo completo" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer"></div>':'';
+  var busy=st.ticketBusy?'<div class="m" style="margin-top:8px">Leyendo el ticket…</div>':'';
+  var err=st.ticketError?'<div class="m" style="margin-top:8px">'+esc(st.ticketError)+'</div>':'';
+  return '<div class="m">Escanea tu ticket de compra</div>'
+    +'<div style="display:flex;gap:8px"><button type="button" class="mini alt" id="vd_tk_cam" style="flex:1;margin-top:0">📷 Cámara</button><button type="button" class="mini alt" id="vd_tk_gal" style="flex:1;margin-top:0">🖼️ Elegir de la galería</button></div>'
+    +'<input type="file" id="vd_tk_cam_in" accept="image/*" capture="environment" style="display:none">'
+    +'<input type="file" id="vd_tk_gal_in" accept="image/*" style="display:none">'
+    +photo+busy+err;
+}
+function detectTabHtml(){
+  var st=voiceState;
+  return '<div style="height:1px;background:var(--line);margin:14px 0"></div>'
+    +'<div class="seg" id="vd_modes" style="margin-bottom:12px">'
+    +'<button type="button" data-vdmode="describe" class="'+(st.mode==='describe'?'on':'')+'">Describir movimiento</button>'
+    +'<button type="button" data-vdmode="ticket" class="'+(st.mode==='ticket'?'on':'')+'">Escanear ticket de compra</button></div>'
+    +(st.mode==='ticket'?ticketModeHtml():describeModeHtml())
+    +'<div class="t" style="margin-top:14px">Entendí</div>'
+    +'<div id="vd_cards">'+detectCardsInner()+'</div>'
+    +'<div id="vd_accrow">'+detectAccRowHtml()+'</div>';
+}
+function speechPlugin(){try{var C=window.Capacitor;return (C&&C.Plugins&&C.Plugins.SpeechRecognition)||null}catch(e){return null}}
+function hasCapSpeech(){var p=speechPlugin();return !!(p&&p.startListening)}
+function voiceClearPartial(){var h=voiceState.partialHandle;voiceState.partialHandle=null;if(h&&h.remove){try{h.remove()}catch(e){}}}
+function voiceStart(upd){
+  if(hasCapSpeech()){voiceStartNative(upd);return;}
+  voiceStartWeb(upd);
+}
+function voiceStartWeb(upd){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){say('Este dispositivo no soporta dictado por voz. Escríbelo abajo.');return;}
+  try{
+    var r=new SR();
+    voiceState.recog=r; voiceState.recording=true; voiceState.transcript=''; voiceState.parsed=[]; voiceState.stopRequested=false;
+    r.lang='es-MX'; r.interimResults=true; r.maxAlternatives=1; r.continuous=false;
+    upd();
+    r.onresult=function(ev){
+      var fin='',inter='';
+      for(var i=ev.resultIndex;i<ev.results.length;i++){var tr=ev.results[i][0].transcript; if(ev.results[i].isFinal)fin+=tr; else inter+=tr;}
+      if(fin){
+        voiceState.transcript=(voiceState.transcript+' '+fin).trim();
+        voiceState.text=voiceState.transcript;
+        voiceState.parsed=voiceParseMovements(voiceState.transcript);
+        voiceState.recording=false;
+        upd();
+        if(!voiceState.parsed.length)say('No entendí ningún monto. Prueba: “gasté 20 en la cena”.');
+      }else{
+        voiceLivePartial((voiceState.transcript+' '+inter).trim());
+      }
+    };
+    r.onerror=function(ev){
+      voiceState.recording=false; upd();
+      if(ev.error==='not-allowed')say('Sin permiso de micrófono no puedo escucharte.');
+      else if(ev.error==='no-speech')say('No escuché nada, inténtalo de nuevo.');
+      else if(ev.error!=='aborted')say('No pude escucharte, inténtalo de nuevo.');
+    };
+    r.onend=function(){ if(voiceState.recording){voiceState.recording=false; upd();} };
+    r.start();
+  }catch(e){voiceState.recording=false; say('No se pudo iniciar el micrófono.');}
+}
+function voiceStartNative(upd){
+  var pl=speechPlugin();
+  if(!pl){voiceStartWeb(upd);return;}
+  var finish=function(txt){
+    voiceClearPartial();
+    voiceState.transcript=txt;
+    voiceState.text=txt;
+    voiceState.parsed=voiceParseMovements(txt);
+    voiceState.recording=false;
+    upd();
+    if(!voiceState.parsed.length)say('No entendí ningún monto. Prueba: “gasté 20 en la cena”.');
+  };
+  var fail=function(msg){
+    voiceClearPartial();
+    voiceState.recording=false;
+    upd();
+    if(!voiceState.stopRequested)say(msg||'No pude escucharte, inténtalo de nuevo.');
+  };
+  voiceState.recording=true; voiceState.transcript=''; voiceState.parsed=[]; voiceState.stopRequested=false; voiceState.recog=null;
+  upd();
+  var go=function(){
+    try{
+      var hP=pl.addListener('partialResults',function(ev){voiceLivePartial(ev&&ev.transcript);});
+      if(hP&&hP.then)hP.then(function(h){voiceState.partialHandle=h;},function(){});
+    }catch(e){}
+    var p;
+    try{p=pl.startListening({language:'es-MX'});}catch(e){fail(null);return;}
+    if(p&&p.then)p.then(function(res){
+      var txt=(res&&(res.transcript||''))||'';
+      if(txt)finish(txt); else fail('No te escuché, inténtalo de nuevo.');
+    },function(err){fail(err&&err.message?err.message:null);});
+    else fail(null);
+  };
+  var askPerm=function(){
+    var rp=null;try{rp=pl.requestPermission?pl.requestPermission():null;}catch(e){}
+    if(rp&&rp.then){rp.then(function(r){if(r&&r.granted){go();}else{voiceState.recording=false;upd();say('Sin permiso de micrófono no puedo escucharte.');}},function(){voiceState.recording=false;upd();say('Sin permiso de micrófono no puedo escucharte.');});}
+    else {voiceState.recording=false;upd();say('Sin permiso de micrófono no puedo escucharte.');}
+  };
+  var afterAvail=function(ok){
+    if(!ok){voiceState.recording=false;upd();voiceStartWeb(upd);return;}
+    var hp=null;try{hp=pl.hasPermission?pl.hasPermission():null;}catch(e){}
+    if(hp&&hp.then){hp.then(function(r){if(r&&r.granted){go();}else{askPerm();}},function(){askPerm();});}
+    else askPerm();
+  };
+  try{
+    var av=null;try{av=pl.isAvailable?pl.isAvailable():null;}catch(e){}
+    if(av&&av.then)av.then(function(r){afterAvail(!!(r&&r.available));},function(){afterAvail(true);});
+    else afterAvail(true);
+  }catch(e){voiceState.recording=false;upd();voiceStartWeb(upd);}
+}
+function voiceStop(upd){
+  voiceState.stopRequested=true;
+  try{if(voiceState.recog)voiceState.recog.stop();}catch(e){}
+  try{var pl=speechPlugin();if(pl&&pl.stopListening){var q=pl.stopListening();if(q&&q.catch)q.catch(function(){});}}catch(e){}
+  voiceState.recording=false;
+  if(upd)upd();
+}
+function txForm(t,preset){t=t||{type:'expense',date:today(),time:nowTime(),acc:''};if(preset)for(var k in preset)t[k]=preset[k];var type=t.type,orig=t._orig||(t.id?{id:t.id,type:t.type,amt:t.amt,acc:t.acc,to:t.to}:null);t._orig=orig;if(!t.id){voiceState.transcript='';voiceState.text='';voiceState.parsed=[];voiceState.acc=detectDefaultAcc();voiceState.ticketPhoto='';voiceState.ticketBusy=false;voiceState.ticketError='';}
+ function body(){if(type==='detect')return detectTabHtml();return '<label>Monto</label><div style="display:flex;gap:8px"><input id="f_amt" type="number" inputmode="decimal" value="'+(t.amt||'')+'" placeholder="0.00" style="flex:1;min-width:0"><button type="button" class="mini" id="f_calc" title="Calculadora" aria-label="Abrir calculadora" style="margin-top:0;flex:none;font-size:20px;padding:9px 14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg></button></div>'+
  '<label>'+(type==='income'?'Cuenta que recibe':'Desde la cuenta')+'</label>'+accPickerHtml('f_acc',t.acc,'','Elige una cuenta')+(type==='expense'&&acc(t.acc)&&acc(t.acc).type==='credit'?'<label>'+((t.id?(t.msiUnit==='quincenas'):(acc(t.acc).freq==='biweekly'))?'Quincenas sin intereses':'Meses sin intereses')+'</label>'+msiSelHtml(t,t.id?(t.msiUnit==='quincenas'):(acc(t.acc).freq==='biweekly'))+'<div class="m" id="msi_prev" style="margin-top:6px"></div>':'')+
  (type==='transfer'?'<label>Hacia la cuenta (para pagar tarjeta, elígela aquí)</label>'+accPickerHtml('f_to',t.to,t.acc,'Elige una cuenta'):'<label>Categoría</label>'+catPicker('f_cat',t.cat)+'')+
  '<label>Nota</label><input id="f_note" value="'+esc(t.note||'')+'" placeholder="Opcional"><label>Ubicación (opcional)</label><input id="f_com" value="'+esc(t.comercio||'')+'" placeholder="Ej. Alsuper, Didi, Mercado Libre"><div class="two"><div><label>Fecha</label><input id="f_date" type="date" value="'+t.date+'"></div><div><label>Hora</label><input id="f_time" type="time" value="'+esc(t.time||'')+'"></div></div>'+
  '<label>Foto del ticket (opcional)</label>'+(t.photo?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><img src="'+t.photo+'" alt="Foto del ticket" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer" id="f_photo_prev"><button type="button" class="mini alt" id="f_photo_chg_cam" style="margin-top:0">📷 Tomar foto</button><button type="button" class="mini alt" id="f_photo_chg_gal" style="margin-top:0">🖼️ Elegir</button><button type="button" class="mini alt" id="f_photo_del" style="margin-top:0">Quitar</button></div>':'<div style="display:flex;gap:8px"><button type="button" class="mini alt" id="f_photo_cam" style="margin-top:0">📷 Tomar foto</button><button type="button" class="mini alt" id="f_photo_gal" style="margin-top:0">🖼️ Elegir de la galería</button></div>')+
  '<input type="file" id="f_photo_cam_in" accept="image/*" capture="environment" style="display:none">'+
  '<input type="file" id="f_photo_gal_in" accept="image/*" style="display:none">'}
- function keep(){t.amt=pf($('f_amt').value)||0;t.acc=$('f_acc').value;if(!t.id||t.msiUnit)t.msiUnit=(acc(t.acc)&&acc(t.acc).freq==='biweekly')?'quincenas':'months';if($('f_msi')){var ms=$('f_msi').value;t.msiSel=ms;t.msi=ms==='custom'?(parseInt($('f_msin')?$('f_msin').value:0,10)||0):+ms}else{t.msi=0}if($('f_to'))t.to=$('f_to').value;if($('f_cat'))t.cat=$('f_cat').value;t.note=$('f_note').value;t.comercio=$('f_com')?$('f_com').value.trim():'';t.date=$('f_date').value||today();t.time=$('f_time')?$('f_time').value||'':(t.time||'')}
- function draw(){open('<h2 style="margin-top:0">'+(t.id?'Editar movimiento':'Nuevo movimiento')+'</h2><div class="seg" id="ts">'+[['expense','Gasto'],['income','Ingreso'],['transfer','Transferir / Pagar']].map(function(k){return '<button data-k="'+k[0]+'" class="'+(type===k[0]?'on':'')+'">'+k[1]+'</button>'}).join('')+'</div><div id="bd">'+body()+'</div><div style="margin-top:16px"><button class="btn" id="sv">Guardar</button>'+(t.id?'<button class="btn del" id="dl">Eliminar</button>':'')+'<button class="btn ghost" id="cn">Cancelar</button></div>');
-  $('f_acc').onchange=function(){keep();draw()};
+ function keep(){if(type==='detect')return;t.amt=pf($('f_amt').value)||0;t.acc=$('f_acc').value;if(!t.id||t.msiUnit)t.msiUnit=(acc(t.acc)&&acc(t.acc).freq==='biweekly')?'quincenas':'months';if($('f_msi')){var ms=$('f_msi').value;t.msiSel=ms;t.msi=ms==='custom'?(parseInt($('f_msin')?$('f_msin').value:0,10)||0):+ms}else{t.msi=0}if($('f_to'))t.to=$('f_to').value;if($('f_cat'))t.cat=$('f_cat').value;t.note=$('f_note').value;t.comercio=$('f_com')?$('f_com').value.trim():'';t.date=$('f_date').value||today();t.time=$('f_time')?$('f_time').value||'':(t.time||'')}
+ function detectUseItem(i){
+  var it=voiceState.parsed[i]; if(!it)return;
+  keep();
+  type=it.type; t.type=it.type; t.amt=it.amt||''; t.cat=it.cat; t.comercio=it.comercio||''; t.note=it.note||'';
+  t.date=it.date||today(); t.time=it.time||'';
+  if(it.photo)t.photo=it.photo;
+  if(voiceState.acc)t.acc=voiceState.acc;
+  it.used=true;
+  draw();
+ }
+ function detectSaveItem(i){
+  var it=voiceState.parsed[i]; if(!it||it.saved)return;
+  if(it.type!=='expense'&&it.type!=='income'){say('Ese movimiento se guarda desde Editar.');return;}
+  var accId=voiceState.acc||($('vd_acc')?$('vd_acc').value:'');
+  if(!accId){say('Elige una cuenta para guardar.');return;}
+  if(!(it.amt>0)){say('Falta el monto. Toca Editar para llenarlo.');return;}
+  var o={id:uid(),type:it.type,amt:Math.abs(it.amt),acc:accId,to:null,cat:it.cat||CATS[0],note:it.note||'',date:it.date||today(),time:it.time||'',msi:0,msiUnit:'months'};
+  if(it.photo)o.photo=it.photo;
+  if(it.comercio)o.comercio=it.comercio;
+  S.tx.push(o);
+  voiceState.acc=accId;
+  it.saved=true;
+  if(save()){if(t._detectId)resolveDetectionNative(t._detectId,'saved');say('Guardado en '+(acc(accId)?acc(accId).name:'la cuenta'));}
+  draw();
+ }
+ function ticketPicked(input){
+  var f=input.files&&input.files[0]; if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    photoCompress(r.result,function(u){
+      voiceState.ticketPhoto=u; voiceState.ticketBusy=true; voiceState.ticketError=''; voiceState.parsed=[];
+      draw();
+      runTicketOcr(u);
+    });
+  };
+  r.onerror=function(){say('No pude leer la foto.');};
+  try{r.readAsDataURL(f);}catch(e){say('No pude leer la foto.');}
+ }
+ function runTicketOcr(dataUrl){
+  loadTesseract().then(function(){
+    return Promise.race([
+      Tesseract.recognize(dataUrl,'spa'),
+      new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},60000);})
+    ]);
+  }).then(function(res){
+    var txt=(res&&res.data&&res.data.text)||'';
+    var item=ticketParse(txt);
+    item.photo=dataUrl;
+    voiceState.ticketBusy=false; voiceState.ticketError='';
+    voiceState.parsed=[item];
+    if($('vd_cards'))draw();
+  },function(){
+    voiceState.ticketBusy=false;
+    voiceState.ticketError='No pude leer el ticket. Revisa tu internet e inténtalo de nuevo, o toca Editar para llenarlo a mano.';
+    voiceState.parsed=[{type:'expense',amt:0,cat:'Otros',comercio:'',date:today(),time:'',note:'',photo:dataUrl,raw:''}];
+    if($('vd_cards'))draw();
+  });
+ }
+ function wireVoiceDetect(){
+  var upd=function(){ if(!$('vd_cards'))return; draw(); };
+  var vm=$('vd_mic');
+  if(vm) vm.onclick=function(){ if(voiceState.recording){voiceStop(upd);} else {voiceStart(upd);} };
+  var vt=$('vd_text');
+  if(vt){ vt.oninput=function(){ voiceState.text=vt.value; clearTimeout(vt._dt); vt._dt=setTimeout(function(){ voiceState.parsed=voiceParseMovements(voiceState.text); updateDetectPreview(); },400); }; }
+  var md=$('vd_modes');
+  if(md) md.onclick=function(e){ var b=e.target.closest&&e.target.closest('[data-vdmode]'); if(!b)return; voiceState.mode=b.getAttribute('data-vdmode'); draw(); };
+  var tkc=$('vd_tk_cam'); if(tkc)tkc.onclick=function(){var i=$('vd_tk_cam_in');if(i)i.click();};
+  var tkg=$('vd_tk_gal'); if(tkg)tkg.onclick=function(){var i=$('vd_tk_gal_in');if(i)i.click();};
+  var tci=$('vd_tk_cam_in'); if(tci)tci.onchange=function(){ticketPicked(tci);};
+  var tgi=$('vd_tk_gal_in'); if(tgi)tgi.onchange=function(){ticketPicked(tgi);};
+  var tpi=$('vd_ticket_img'); if(tpi)tpi.onclick=function(){viewPhotoData(voiceState.ticketPhoto, today());};
+  var va=$('vd_acc');
+  if(va) va.onchange=function(){ voiceState.acc=va.value; draw(); };
+  var vc=$('vd_cards');
+  if(vc) vc.onclick=function(e){
+    var b=e.target.closest&&e.target.closest('[data-vd-edit],[data-vd-save],[data-vd-photo]');
+    if(!b)return;
+    if(b.hasAttribute('data-vd-edit'))detectUseItem(+b.getAttribute('data-vd-edit'));
+    else if(b.hasAttribute('data-vd-save'))detectSaveItem(+b.getAttribute('data-vd-save'));
+    else if(b.hasAttribute('data-vd-photo')){var it=voiceState.parsed[+b.getAttribute('data-vd-photo')];if(it&&it.photo)viewPhotoData(it.photo,it.date);}
+  };
+ }
+ function draw(){open('<h2 style="margin-top:0">'+(t.id?'Editar movimiento':'Nuevo movimiento')+'</h2>'+'<div class="seg" id="ts">'+(t.id?[]:[['detect','🎙️ Detección inteligente']]).concat([['expense','Gasto'],['income','Ingreso'],['transfer','Transferir / Pagar']]).map(function(k){return '<button data-k="'+k[0]+'" class="'+(type===k[0]?'on':'')+'"'+(k[0]==='detect'?' style="flex-basis:100%"':'')+'>'+k[1]+'</button>'}).join('')+'</div><div id="bd">'+body()+'</div><div style="margin-top:16px">'+(type==='detect'?'':'<button class="btn" id="sv">Guardar</button>')+(t.id?'<button class="btn del" id="dl">Eliminar</button>':'')+'<button class="btn ghost" id="cn">Cancelar</button></div>');
+  var fa=$('f_acc');if(fa)fa.onchange=function(){keep();draw()};
   if($('f_calc'))$('f_calc').onclick=function(){openCalc()};
   /* Foto del ticket: dos entradas, un mismo flujo. "Tomar foto" lleva
      capture="environment" para que el WebView abra la cámara directo;
@@ -1532,7 +1937,7 @@ function txForm(t,preset){t=t||{type:'expense',date:today(),time:nowTime(),acc:'
   if($('f_msi'))$('f_msi').onchange=function(){keep();draw();if($('f_msin'))$('f_msin').focus()};
   $('ts').onclick=function(e){var k=e.target.getAttribute('data-k');if(!k)return;keep();type=k;t.type=k;if(k==='transfer'&&t.to===t.acc)t.to='';draw()};
   $('cn').onclick=close;
-  $('sv').onclick=function(){keep();if(!t.amt){markMissing('f_amt');return}if(!t.acc){markMissing('f_acc');say(type==='income'?'Elige la cuenta que recibe.':'Elige la cuenta.');return}if(type==='transfer'&&!t.to){markMissing('f_to');say('Elige la cuenta destino.');return}if(type!=='transfer'&&!t.cat){markMissing('f_cat');say('Elige una categoría.');return}if($('f_msi')&&t.msiSel==='custom'&&!(t.msi>=2)){markMissing('f_msin');say((t.id?(t.msiUnit==='quincenas'):(acc(t.acc)&&acc(t.acc).freq==='biweekly'))?'Escribe cuántas quincenas (mínimo 2).':'Escribe cuántos meses (mínimo 2).');return}
+  var svb=$('sv');if(svb)svb.onclick=function(){keep();if(!t.amt){markMissing('f_amt');return}if(!t.acc){markMissing('f_acc');say(type==='income'?'Elige la cuenta que recibe.':'Elige la cuenta.');return}if(type==='transfer'&&!t.to){markMissing('f_to');say('Elige la cuenta destino.');return}if(type!=='transfer'&&!t.cat){markMissing('f_cat');say('Elige una categoría.');return}if($('f_msi')&&t.msiSel==='custom'&&!(t.msi>=2)){markMissing('f_msin');say((t.id?(t.msiUnit==='quincenas'):(acc(t.acc)&&acc(t.acc).freq==='biweekly'))?'Escribe cuántas quincenas (mínimo 2).':'Escribe cuántos meses (mínimo 2).');return}
    if(type==='transfer'&&(!t.to||t.to===t.acc)){say('Necesitas dos cuentas distintas para transferir.');return}
    var o={id:t.id||uid(),type:type,amt:Math.abs(t.amt),acc:t.acc,to:type==='transfer'?t.to:null,cat:type==='transfer'?'':t.cat||CATS[0],note:t.note,date:t.date,time:t.time||'',msi:(type==='expense'&&acc(t.acc)&&acc(t.acc).type==='credit'&&t.msi>1)?t.msi:0,msiUnit:(t.msiUnit==='quincenas'?'quincenas':'months')};
    if(t.photo)o.photo=t.photo;if(t.comercio)o.comercio=t.comercio;
@@ -1541,7 +1946,7 @@ function txForm(t,preset){t=t||{type:'expense',date:today(),time:nowTime(),acc:'
    var doSave=function(){if(t.id)S.tx=S.tx.map(function(x){return x.id===t.id?o:x});else S.tx.push(o);if(t.bill)advanceBill(t.bill);if(save()){if(t._detectId)resolveDetectionNative(t._detectId,'saved');say('Guardado');close();render();return}if(o.photo){delete o.photo;if(t.id)S.tx=S.tx.map(function(x){return x.id===t.id?o:x});else S.tx[S.tx.length-1]=o;if(save()){if(t._detectId)resolveDetectionNative(t._detectId,'saved');say('Guardado sin la foto: no cabía en el almacenamiento');close();render();return}}say('No se pudo guardar en este dispositivo');close();render()};
    if((type==='expense'||type==='transfer')){var sa=acc(o.acc);if(sa&&availAfter(o.acc,o,orig)<-0.004){warnOverAvail(o.amt,sa,type==='transfer'?'Vas a transferir':'Vas a gastar',doSave,function(){txForm(t)});return}}
    doSave()};
-  if(t.id)$('dl').onclick=function(){ask('¿Eliminar este movimiento?',function(){S.tx=S.tx.filter(function(x){return x.id!==t.id});save();close();render();say('Movimiento eliminado')})}}
+  if(t.id)$('dl').onclick=function(){ask('¿Eliminar este movimiento?',function(){S.tx=S.tx.filter(function(x){return x.id!==t.id});save();close();render();say('Movimiento eliminado')})}; wireVoiceDetect();}
  draw()}
 
 /* Calculadora del campo Monto (solo formulario de movimiento): el botón con
@@ -2113,7 +2518,7 @@ function checkPendingDetections(){
 function detectKindLabel(k){if(k==='income')return 'Ingreso';if(k==='transfer'||k==='transfer_out'||k==='transfer_in')return 'Transferencia';return 'Gasto'}
 function detectRowHtml(d){
  var dt=detectionDateTime(d.ts);
- var sub=[detectKindLabel(d.kind),money(+d.amount||0),dt.date+(d.ts?' · '+dt.time:'')].join(' · ');
+ var sub=[detectKindLabel(d.kind),money(+d.amount||0),dt.date+(d.ts?' · '+fmtTime12(dt.time):'')].join(' · ');
  if(d.merchant)sub+=' · '+esc(d.merchant);
  var hint=d.kind==='transfer'?((d.fromHint||'?')+' → '+(d.toHint||'?')):(d.accountHint||'');
  if(hint)sub+=' · '+esc(hint);
@@ -2185,8 +2590,8 @@ function geoSettingsHtml(){
 }
 function cfgSecOpen(id){var s=settingsDef().cfgSections;return s[id]===true}
 function cfgSectionHtml(id,title,desc,inner){var open=cfgSecOpen(id);return '<h2 class="cfgsec" data-sec="'+id+'" style="cursor:pointer"><span style="display:flex;justify-content:space-between;align-items:center">'+esc(title)+'<span class="cfgchev" style="font-size:22px">'+(open?'▾':'▸')+'</span></span><span class="m" style="display:block;font-size:13px;font-weight:400;margin-top:2px">'+esc(desc||'')+'</span></h2><div class="cfgbody'+(open?' open':'')+'"><div class="cfginner">'+inner+'</div></div>'}
-function settingsHtml(){var st=settingsDef(),wbg=st.widgetBg||st.customTheme.background,perm=('Notification' in window)?Notification.permission:'no disponible',cap=!!(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications),mOn=!!st.notificationsEnabled,noteOff=mOn?'':'<div class="m" style="margin-top:8px">Activa las notificaciones para usar los recordatorios.</div>';return '<h1>Configuración</h1>'+cfgSectionHtml('notif','Notificaciones','Interruptor general, recordatorio de saldos y de pagos próximos','<div class="item"><div class="t">Notificaciones</div><div class="m">Recibe los recordatorios aunque la app esté cerrada. Al activarlas se te pedirá el permiso.</div><label>Notificaciones</label><div class="seg" id="set_notif_master"><button type="button" data-k="on" class="'+(mOn?'on':'')+'">Activado</button><button type="button" data-k="off" class="'+(!mOn?'on':'')+'">Desactivado</button></div><div class="m" style="margin-top:6px">Estado: <b>'+(mOn?'Activado':'Desactivado')+'</b>'+(mOn?' · los recordatorios que tengas activos te avisarán en tu dispositivo.':' · ningún recordatorio sonará ni se programará.')+'</div><div class="m" style="margin-top:10px">Permiso de notificaciones: '+esc(perm)+(cap?' · Notificaciones locales disponibles en este dispositivo.':'')+'</div></div><div class="item"><div class="t">Recordatorio diario de saldos</div><div class="'+(mOn?'':'dim')+'"><div class="m">Cada día, a la hora que elijas, la app te pedirá confirmar los saldos: efectivo y débito por su saldo actual, y las tarjetas por su crédito disponible. Si un saldo no coincide, lo corriges y se crea un ajuste. Si no confirmas, te avisa hasta 2 veces más (máximo 3 al día).</div><label>Hora del recordatorio</label><input id="set_time" type="time" value="'+esc(st.reminderTime)+'"><label>Recordatorio diario de saldos</label><div class="seg" id="set_enabled"><button type="button" data-k="on" class="'+(st.reminderEnabled?'on':'')+'">Activado</button><button type="button" data-k="off" class="'+(!st.reminderEnabled?'on':'')+'">Desactivado</button></div><div class="m" style="margin-top:6px">Estado: <b>'+(st.reminderEnabled?'Activado':'Desactivado')+'</b>'+(st.reminderEnabled?' · sonará cada día a las '+esc(st.reminderTime)+'.':' · no aparecerá el aviso ni se programará la notificación.')+'</div><div class="m" style="margin-top:10px">Última confirmación: '+(st.lastConfirmDate||'aún no confirmas saldos')+'</div></div>'+noteOff+'</div><div class="item"><div class="t">Recordatorio de pagos próximos</div><div class="'+(mOn?'':'dim')+'"><div class="m">La app te avisará un día antes y el mismo día de cada pago próximo y del pago límite de tus tarjetas con deuda. Elige a qué hora quieres el aviso.</div><label>Hora del aviso</label><input id="set_bill_time" type="time" value="'+esc(st.billReminderTime)+'"><label>Recordatorio de pagos próximos</label><div class="seg" id="set_bill_enabled"><button type="button" data-k="on" class="'+(st.billReminderEnabled?'on':'')+'">Activado</button><button type="button" data-k="off" class="'+(!st.billReminderEnabled?'on':'')+'">Desactivado</button></div><div class="m" style="margin-top:6px">Estado: <b>'+(st.billReminderEnabled?'Activado':'Desactivado')+'</b>'+(st.billReminderEnabled?' · avisará un día antes y el mismo día de cada pago, a las '+esc(st.billReminderTime)+'.':' · no se programará ningún aviso de pagos.')+'</div></div>'+noteOff+'</div>')+cfgSectionHtml('detect','Detección inteligente','Recordatorio por ubicación y detección de gastos por notificaciones',geoSettingsHtml()+detectSettingsHtml())+cfgSectionHtml('appear','Apariencia','Tema y colores de la app y del widget','<div class="item"><div class="t">Tema / colores</div><div class="m">Elige los colores de tu tema y del fondo del widget: se aplican de inmediato y se guardan en este dispositivo.</div><label>Modo</label><div class="seg" id="set_mode"><button type="button" data-k="light" class="'+(st.mode==='light'?'on':'')+'">Claro</button><button type="button" data-k="dark" class="'+(st.mode==='dark'?'on':'')+'">Oscuro</button><button type="button" data-k="auto" class="'+(st.mode==='auto'?'on':'')+'">Automático</button></div><div class="m" style="margin-top:6px">Automático sigue el modo de tu dispositivo; el fondo elegido solo se aplica en modo claro.</div><div class="color-row"><div class="ct"><b>Color principal</b><span>Botones, pestaña activa, encabezados y acentos.</span></div><button type="button" class="colortrig sm" id="trig_primary" aria-label="Color principal"><span class="prev" id="prev_primary" style="background:'+esc(st.customTheme.primary)+'"></span><span class="hex" id="hex_primary">'+esc(st.customTheme.primary)+'</span></button></div><div class="color-row"><div class="ct"><b>Color secundario</b><span>Acentos secundarios y puntos de MSI en el calendario.</span></div><button type="button" class="colortrig sm" id="trig_secondary" aria-label="Color secundario"><span class="prev" id="prev_secondary" style="background:'+esc(st.customTheme.secondary)+'"></span><span class="hex" id="hex_secondary">'+esc(st.customTheme.secondary)+'</span></button></div><div class="color-row"><div class="ct"><b>Color de fondo</b><span>Fondo de la app</span></div><button type="button" class="colortrig sm" id="trig_background" aria-label="Color de fondo"><span class="prev" id="prev_background" style="background:'+esc(st.customTheme.background)+'"></span><span class="hex" id="hex_background">'+esc(st.customTheme.background)+'</span></button></div><div class="color-row"><div class="ct"><b>Color de la barra de navegación</b><span>Fondo de la barra superior</span></div><button type="button" class="colortrig sm" id="trig_nav" aria-label="Color de la barra de navegación"><span class="prev" id="prev_nav" style="background:'+esc(st.customTheme.nav)+'"></span><span class="hex" id="hex_nav">'+esc(st.customTheme.nav)+'</span></button></div><div class=\"color-row\"><div class=\"ct\"><b>Color de fondo del widget</b><span>Fondo del widget en la pantalla de inicio.</span></div><button type=\"button\" class=\"colortrig sm\" id=\"trig_widgetbg\" aria-label=\"Color de fondo del widget\"><span class=\"prev\" id=\"prev_widgetbg\" style=\"background:' +esc(wbg)+'"></span><span class=\"hex\" id=\"hex_widgetbg\">' +esc(wbg)+'</span></button></div><button class="btn ghost" id="set_reset_colors" type="button">Restablecer colores</button></div>')+cfgSectionHtml('datos','Datos','Respaldo, historial de ajustes y categorías','<div class="item"><div class="t">Datos</div><div class="m">Tus datos se guardan solo en este dispositivo y no se sincronizan.</div><div class="m" id="cs" style="margin-top:10px">'+cloudTxt()+'</div></div><div class="item"><div class="t">Respaldo</div><div class="m">Guarda tus datos en un archivo con la fecha de hoy, o restaura desde un archivo. En la app se guarda en Descargas/Control de Finanzas. Restaurar reemplaza tus datos actuales.</div><button class="btn" id="set_backup" type="button">Descargar respaldo</button><label style="margin-top:12px">Restaurar respaldo</label><div class="m">Elige el archivo .txt o .json de tu respaldo.</div><div class="m" id="set_restore_name" style="margin-top:6px"></div><button class="btn ghost" id="set_restore_file_btn" type="button" style="margin-top:10px">Elegir archivo .txt o .json</button><input type="file" id="set_restore_file" accept=".txt,.json,application/json,text/plain" style="display:none"><button class="btn ghost" id="set_restore_btn" type="button" style="margin-top:10px;display:none">Restaurar respaldo</button></div>'+adjHtml()+catsHtml())}
-function adjDate(r){var p=(r.date||'').split('-');if(p.length<3)return r.date||'';return (+p[2])+' '+MESES[+p[1]-1].slice(0,3)+' '+p[0]+(r.time?' · '+esc(r.time):'')}
+function settingsHtml(){var st=settingsDef(),wbg=st.widgetBg||st.customTheme.background,perm=('Notification' in window)?Notification.permission:'no disponible',cap=!!(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications),mOn=!!st.notificationsEnabled,noteOff=mOn?'':'<div class="m" style="margin-top:8px">Activa las notificaciones para usar los recordatorios.</div>';return '<h1>Configuración</h1>'+cfgSectionHtml('notif','Notificaciones','Interruptor general, recordatorio de saldos y de pagos próximos','<div class="item"><div class="t">Notificaciones</div><div class="m">Recibe los recordatorios aunque la app esté cerrada. Al activarlas se te pedirá el permiso.</div><label>Notificaciones</label><div class="seg" id="set_notif_master"><button type="button" data-k="on" class="'+(mOn?'on':'')+'">Activado</button><button type="button" data-k="off" class="'+(!mOn?'on':'')+'">Desactivado</button></div><div class="m" style="margin-top:6px">Estado: <b>'+(mOn?'Activado':'Desactivado')+'</b>'+(mOn?' · los recordatorios que tengas activos te avisarán en tu dispositivo.':' · ningún recordatorio sonará ni se programará.')+'</div><div class="m" style="margin-top:10px">Permiso de notificaciones: '+esc(perm)+(cap?' · Notificaciones locales disponibles en este dispositivo.':'')+'</div></div><div class="item"><div class="t">Recordatorio diario de saldos</div><div class="'+(mOn?'':'dim')+'"><div class="m">Cada día, a la hora que elijas, la app te pedirá confirmar los saldos: efectivo y débito por su saldo actual, y las tarjetas por su crédito disponible. Si un saldo no coincide, lo corriges y se crea un ajuste. Si no confirmas, te avisa hasta 2 veces más (máximo 3 al día).</div><label>Hora del recordatorio</label><input id="set_time" type="time" value="'+esc(st.reminderTime)+'"><label>Recordatorio diario de saldos</label><div class="seg" id="set_enabled"><button type="button" data-k="on" class="'+(st.reminderEnabled?'on':'')+'">Activado</button><button type="button" data-k="off" class="'+(!st.reminderEnabled?'on':'')+'">Desactivado</button></div><div class="m" style="margin-top:6px">Estado: <b>'+(st.reminderEnabled?'Activado':'Desactivado')+'</b>'+(st.reminderEnabled?' · sonará cada día a las '+esc(fmtTime12(st.reminderTime))+'.':' · no aparecerá el aviso ni se programará la notificación.')+'</div><div class="m" style="margin-top:10px">Última confirmación: '+(st.lastConfirmDate||'aún no confirmas saldos')+'</div></div>'+noteOff+'</div><div class="item"><div class="t">Recordatorio de pagos próximos</div><div class="'+(mOn?'':'dim')+'"><div class="m">La app te avisará un día antes y el mismo día de cada pago próximo y del pago límite de tus tarjetas con deuda. Elige a qué hora quieres el aviso.</div><label>Hora del aviso</label><input id="set_bill_time" type="time" value="'+esc(st.billReminderTime)+'"><label>Recordatorio de pagos próximos</label><div class="seg" id="set_bill_enabled"><button type="button" data-k="on" class="'+(st.billReminderEnabled?'on':'')+'">Activado</button><button type="button" data-k="off" class="'+(!st.billReminderEnabled?'on':'')+'">Desactivado</button></div><div class="m" style="margin-top:6px">Estado: <b>'+(st.billReminderEnabled?'Activado':'Desactivado')+'</b>'+(st.billReminderEnabled?' · avisará un día antes y el mismo día de cada pago, a las '+esc(fmtTime12(st.billReminderTime))+'.':' · no se programará ningún aviso de pagos.')+'</div></div>'+noteOff+'</div>')+cfgSectionHtml('detect','Detección inteligente','Recordatorio por ubicación y detección de gastos por notificaciones',geoSettingsHtml()+detectSettingsHtml())+cfgSectionHtml('appear','Apariencia','Tema y colores de la app y del widget','<div class="item"><div class="t">Tema / colores</div><div class="m">Elige los colores de tu tema y del fondo del widget: se aplican de inmediato y se guardan en este dispositivo.</div><label>Modo</label><div class="seg" id="set_mode"><button type="button" data-k="light" class="'+(st.mode==='light'?'on':'')+'">Claro</button><button type="button" data-k="dark" class="'+(st.mode==='dark'?'on':'')+'">Oscuro</button><button type="button" data-k="auto" class="'+(st.mode==='auto'?'on':'')+'">Automático</button></div><div class="m" style="margin-top:6px">Automático sigue el modo de tu dispositivo; el fondo elegido solo se aplica en modo claro.</div><div class="color-row"><div class="ct"><b>Color principal</b><span>Botones, pestaña activa, encabezados y acentos.</span></div><button type="button" class="colortrig sm" id="trig_primary" aria-label="Color principal"><span class="prev" id="prev_primary" style="background:'+esc(st.customTheme.primary)+'"></span><span class="hex" id="hex_primary">'+esc(st.customTheme.primary)+'</span></button></div><div class="color-row"><div class="ct"><b>Color secundario</b><span>Acentos secundarios y puntos de MSI en el calendario.</span></div><button type="button" class="colortrig sm" id="trig_secondary" aria-label="Color secundario"><span class="prev" id="prev_secondary" style="background:'+esc(st.customTheme.secondary)+'"></span><span class="hex" id="hex_secondary">'+esc(st.customTheme.secondary)+'</span></button></div><div class="color-row"><div class="ct"><b>Color de fondo</b><span>Fondo de la app</span></div><button type="button" class="colortrig sm" id="trig_background" aria-label="Color de fondo"><span class="prev" id="prev_background" style="background:'+esc(st.customTheme.background)+'"></span><span class="hex" id="hex_background">'+esc(st.customTheme.background)+'</span></button></div><div class="color-row"><div class="ct"><b>Color de la barra de navegación</b><span>Fondo de la barra superior</span></div><button type="button" class="colortrig sm" id="trig_nav" aria-label="Color de la barra de navegación"><span class="prev" id="prev_nav" style="background:'+esc(st.customTheme.nav)+'"></span><span class="hex" id="hex_nav">'+esc(st.customTheme.nav)+'</span></button></div><div class=\"color-row\"><div class=\"ct\"><b>Color de fondo del widget</b><span>Fondo del widget en la pantalla de inicio.</span></div><button type=\"button\" class=\"colortrig sm\" id=\"trig_widgetbg\" aria-label=\"Color de fondo del widget\"><span class=\"prev\" id=\"prev_widgetbg\" style=\"background:' +esc(wbg)+'"></span><span class=\"hex\" id=\"hex_widgetbg\">' +esc(wbg)+'</span></button></div><button class="btn ghost" id="set_reset_colors" type="button">Restablecer colores</button></div>')+cfgSectionHtml('datos','Datos','Respaldo, historial de ajustes y categorías','<div class="item"><div class="t">Datos</div><div class="m">Tus datos se guardan solo en este dispositivo y no se sincronizan.</div><div class="m" id="cs" style="margin-top:10px">'+cloudTxt()+'</div></div><div class="item"><div class="t">Respaldo</div><div class="m">Guarda tus datos en un archivo con la fecha de hoy, o restaura desde un archivo. En la app se guarda en Descargas/Control de Finanzas. Restaurar reemplaza tus datos actuales.</div><button class="btn" id="set_backup" type="button">Descargar respaldo</button><label style="margin-top:12px">Restaurar respaldo</label><div class="m">Elige el archivo .txt o .json de tu respaldo.</div><div class="m" id="set_restore_name" style="margin-top:6px"></div><button class="btn ghost" id="set_restore_file_btn" type="button" style="margin-top:10px">Elegir archivo .txt o .json</button><input type="file" id="set_restore_file" accept=".txt,.json,application/json,text/plain" style="display:none"><button class="btn ghost" id="set_restore_btn" type="button" style="margin-top:10px;display:none">Restaurar respaldo</button></div>'+adjHtml()+catsHtml())}
+function adjDate(r){var p=(r.date||'').split('-');if(p.length<3)return r.date||'';return (+p[2])+' '+MESES[+p[1]-1].slice(0,3)+' '+p[0]+(r.time?' · '+esc(fmtTime12(r.time)):'')}
 function adjRow(r){return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="t" style="font-size:15px">'+esc(r.name||'Cuenta')+'</div><div class="m">'+esc(r.label||'Saldo')+': '+money(r.prev)+' → '+money(r.next)+' · '+adjDate(r)+'</div></div>'}
 /* Historial de ajustes: por defecto solo los últimos 2 días (hoy y ayer;
    las fechas son AAAA-MM-DD y se comparan como texto). El botón "Ver más"
